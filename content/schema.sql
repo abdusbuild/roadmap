@@ -1,0 +1,14 @@
+CREATE TABLE departments (id INT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE employees (id INT PRIMARY KEY, name TEXT NOT NULL, dept_id INT REFERENCES departments(id), manager_id INT REFERENCES employees(id), salary INT NOT NULL, hired_on DATE NOT NULL);
+CREATE TABLE customers (id INT PRIMARY KEY, name TEXT NOT NULL, email TEXT, city TEXT NOT NULL, joined_on DATE NOT NULL);
+CREATE TABLE products (id INT PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, price INT NOT NULL);
+CREATE TABLE orders (id INT PRIMARY KEY, customer_id INT NOT NULL REFERENCES customers(id), order_date DATE NOT NULL, status TEXT NOT NULL, amount INT NOT NULL);
+CREATE TABLE order_items (order_id INT REFERENCES orders(id), product_id INT REFERENCES products(id), qty INT NOT NULL, PRIMARY KEY (order_id, product_id));
+CREATE TABLE logins (customer_id INT REFERENCES customers(id), day DATE, PRIMARY KEY (customer_id, day));
+INSERT INTO departments VALUES (1,'Engineering'),(2,'Sales'),(3,'Support'),(4,'Legal');
+INSERT INTO employees VALUES (1,'Meera',1,NULL,240000,'2019-04-01'),(2,'Arjun',1,1,180000,'2020-07-15'),(3,'Zoya',1,1,180000,'2021-01-10'),(4,'Kabir',1,2,95000,'2023-06-01'),(5,'Nisha',2,1,150000,'2020-02-20'),(6,'Rohan',2,5,70000,'2022-09-05'),(7,'Sara',2,5,82000,'2024-03-11'),(8,'Dev',3,1,60000,'2021-11-30'),(9,'Tara',3,8,62000,'2024-08-19'),(10,'Imran',NULL,1,110000,'2025-01-06');
+INSERT INTO customers VALUES (1,'Aman','aman@mail.test','Delhi','2025-11-03'),(2,'Bela','bela@mail.test','Patna','2025-11-20'),(3,'Chirag',NULL,'Delhi','2025-12-08'),(4,'Diya','diya@mail.test','Mumbai','2026-01-14'),(5,'Eshan','aman@mail.test','Jaipur','2026-01-25'),(6,'Farah',NULL,'Patna','2026-02-02'),(7,'Gopal','gopal@mail.test','Delhi','2026-02-17');
+INSERT INTO products VALUES (1,'SQL Notebook','Books',250),(2,'Node Handbook','Books',600),(3,'Keyboard','Electronics',1800),(4,'Mouse','Electronics',700),(5,'Desk Lamp','Home',950),(6,'Webcam','Electronics',2200);
+INSERT INTO orders VALUES (1,1,'2026-01-05','paid',2050),(2,1,'2026-01-28','paid',600),(3,2,'2026-01-28','cancelled',1800),(4,2,'2026-02-10','paid',1400),(5,3,'2026-02-11','pending',950),(6,1,'2026-02-20','paid',2500),(7,4,'2026-02-25','paid',850),(8,5,'2026-03-02','paid',3600),(9,2,'2026-03-09','paid',250),(10,4,'2026-03-15','cancelled',700),(11,1,'2026-03-21','pending',1900);
+INSERT INTO order_items VALUES (1,1,1),(1,3,1),(2,2,1),(3,3,1),(4,4,2),(5,5,1),(6,3,1),(6,4,1),(7,1,1),(7,2,1),(8,3,2),(9,1,1),(10,4,1),(11,5,2);
+INSERT INTO logins VALUES (1,'2026-03-01'),(1,'2026-03-02'),(1,'2026-03-03'),(1,'2026-03-05'),(2,'2026-03-01'),(2,'2026-03-03'),(4,'2026-03-10'),(4,'2026-03-11'),(4,'2026-03-12'),(4,'2026-03-13');

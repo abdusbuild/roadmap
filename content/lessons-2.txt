@@ -1,0 +1,1050 @@
+# Testing: what and why
+A test runs your code and checks the result automatically, so you can change things without fear.
+- Unit test: one function, no database, milliseconds.
+- Integration test: several parts together, such as a route with a real test database.
+- End-to-end test: a real browser. Slow, so keep only a few for the most important flows.
+Write each test as Arrange, Act, Assert. Test behaviour, not internals. Always include the unhappy paths: empty input, wrong user, duplicate.
+~~~
+import { describe, it, expect, vi } from "vitest";
+
+describe("note service", () => {
+  it("rejects a duplicate title", async () => {
+    const repo = { findByTitle: vi.fn().mockResolvedValue({ id: 1 }), insert: vi.fn() };
+    const service = makeNoteService(repo);
+
+    await expect(service.create(7, { title: "A" }))
+      .rejects.toMatchObject({ status: 409 });
+    expect(repo.insert).not.toHaveBeenCalled();
+  });
+});
+~~~
+Q: What is a mock and when is it harmful?
+A: A mock is a fake replacement for a dependency. Use it for slow or external things like payments. If you mock everything, the test only proves your mocks work.
+Q: Is 100% coverage a good goal?
+A: No. Coverage shows which lines ran, not whether you checked the right thing. Aim to cover business rules and error paths.
+DRILL: Write 10 unit tests for your notes service: success, duplicate title, not found, wrong owner, and edge cases of validation.
+DONE: The suite runs in under 2 seconds. Break one rule in the code on purpose and a test fails.
+ANS:
+~~~
+it("does not let user B read user A's note", async () => {
+  const repo = makeMemoryRepo([{ id: 1, userId: "A", title: "x" }]);
+  const s = makeNoteService(repo);
+  await expect(s.get("B", 1)).rejects.toMatchObject({ status: 404 });
+});
+it.each(["", " ", "x".repeat(201)])("rejects title %j", (title) => {
+  expect(NoteInput.safeParse({ title }).success).toBe(false);
+});
+~~~
+AVOID: Do not let AI write all your tests. It usually tests what the code does, including the bugs.
+
+# API integration tests
+An integration test sends a real HTTP request to your app and checks the response and the database. For a backend, these give the most confidence for the effort.
+Export the Express `app` without calling `listen`, so tests can use it directly. Use a separate test database and clean it before each test, so tests never depend on each other.
+~~~
+import request from "supertest";
+import { app } from "../src/app";
+
+beforeEach(() => pool.query("TRUNCATE users, notes RESTART IDENTITY CASCADE"));
+
+it("creates a note for the logged-in user", async () => {
+  const agent = request.agent(app);     // keeps cookies
+  await agent.post("/signup").send({ email: "a@x.com", password: "Passw0rd!" });
+  const res = await agent.post("/notes").send({ title: "Hello" });
+
+  expect(res.status).toBe(201);
+  expect(res.body).toMatchObject({ title: "Hello" });
+});
+
+it("needs login", () => request(app).get("/notes").expect(401));
+~~~
+Q: How do you keep tests independent?
+A: Each test creates its own data, and the database is reset before each one. No test relies on the order of the others.
+Q: What is a flaky test?
+A: One that passes and fails without code changes, usually from timing, shared data or real time. Fix the cause; don't just rerun it.
+DRILL: Add integration tests for signup, login, logout, create note, list notes, and reading another user's note.
+DONE: At least 8 tests, all passing from a clean clone with one command.
+ANS:
+~~~
+it("hides other users' notes", async () => {
+  const a = request.agent(app), b = request.agent(app);
+  await a.post("/signup").send({ email: "a@x.com", password: "Passw0rd!" });
+  await b.post("/signup").send({ email: "b@x.com", password: "Passw0rd!" });
+  const { body } = await a.post("/notes").send({ title: "secret" });
+  await b.get(`/notes/${body.id}`).expect(404);
+});
+~~~
+AVOID: Do not run tests against your development database. One TRUNCATE and your data is gone.
+
+# Docker basics
+Docker packs your app with everything it needs, so it runs the same on your laptop and on a server. An image is the packed template. A container is a running copy of it.
+Containers share the host's kernel, so they are lighter than virtual machines.
+Every Dockerfile line creates a cached layer. Copy `package.json` and install before copying the code, so a code change does not reinstall everything.
+~~~
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist ./dist
+USER node
+EXPOSE 3000
+CMD ["node", "dist/server.js"]
+~~~
+Q: Image vs container?
+A: An image is a read-only template. A container is a running instance of it. One image can start many containers.
+Q: Why a multi-stage build?
+A: Build tools stay in the first stage. The final image has only what is needed to run, so it is smaller and has less to attack.
+DRILL: Write a Dockerfile and `.dockerignore` for your notes API. Build it, run it, and connect it to PostgreSQL on your machine.
+DONE: The second build after a small code change takes seconds. The container does not run as root. You compared image size before and after multi-stage.
+ANS:
+~~~
+# .dockerignore
+node_modules
+dist
+.env
+.git
+
+docker build -t notes-api .
+docker run --rm -p 3000:3000 --env-file .env notes-api
+docker ps
+docker logs <id>
+docker exec -it <id> sh
+~~~
+AVOID: Do not copy `.env` into the image. Anyone who gets the image can read your secrets.
+
+# Docker Compose and networking
+Compose starts several containers together from one file: your API, PostgreSQL and Redis. A new teammate runs one command instead of following a page of setup steps.
+Compose creates a private network. Containers reach each other by service name, so the database host is `db`, not `localhost`. Inside a container, `localhost` means that container itself.
+A volume keeps data outside the container. Without one, deleting the container deletes the database.
+~~~
+services:
+  api:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/notes
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: notes }
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d notes"]
+      interval: 3s
+      retries: 10
+volumes:
+  pgdata:
+~~~
+Q: Why is `depends_on` alone not enough?
+A: It waits for the container to start, not for PostgreSQL to be ready. Add a health check with `condition: service_healthy`, or retry the connection in the app.
+Q: What does `3000:3000` mean?
+A: Host port on the left, container port on the right.
+DRILL: Write a compose file with API, PostgreSQL and automatic migrations. Delete everything and bring it back with one command.
+DONE: `docker compose up --build` on a clean clone gives a working API. Data survives `docker compose down`.
+ANS:
+~~~
+  migrate:
+    build: .
+    command: ["node", "dist/migrate.js"]
+    environment: { DATABASE_URL: postgres://app:app@db:5432/notes }
+    depends_on: { db: { condition: service_healthy } }
+# and in api:
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+~~~
+AVOID: Do not run `docker compose down -v` without thinking. The `-v` deletes your database volume.
+
+# CI/CD with GitHub Actions
+CI (continuous integration) runs your checks on every push: type check, lint, tests, build. CD (continuous delivery or deployment) ships the code when those checks pass.
+A workflow is a YAML file in `.github/workflows`. An event triggers jobs, and each job has steps on a fresh machine.
+~~~
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+~~~
+Q: Why `npm ci` instead of `npm install`?
+A: It installs exactly what the lock file says and fails if the lock file does not match. Builds stay repeatable.
+Q: Where do secrets go?
+A: In the repository's encrypted secrets, read as `${{ secrets.NAME }}`. Never in the YAML file or in logs.
+DRILL: Add CI to your project. Open a pull request with a broken test, see it blocked, fix it and merge. Add the status badge to your README.
+DONE: `main` is protected, so a red build cannot be merged.
+ANS:
+~~~
+  docker:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with: { push: true, tags: "ghcr.io/you/notes-api:${{ github.sha }}" }
+~~~
+AVOID: Do not copy a 200-line workflow. If you cannot explain a line, delete it.
+
+# What happens when you open a URL
+This is the most common networking question. Tell it in order.
+- DNS: the browser asks for the IP address of the name, checking caches first.
+- TCP: it opens a connection with a three-step handshake (SYN, SYN-ACK, ACK).
+- TLS: the server proves its identity with a certificate, and both sides agree on a key. Now traffic is encrypted.
+- HTTP: the request goes out, often through a CDN and a load balancer, to your server.
+- Server: runs code, queries the database, sends HTML.
+- Browser: parses HTML into the DOM, CSS into the CSSOM, runs scripts, then layout, paint and composite.
+~~~
+dig example.com +short          # DNS lookup
+curl -v https://example.com     # see TLS and headers
+ss -ltnp                        # what listens on which port
+ps aux | grep node              # is my process alive
+df -h ; free -m                 # disk and memory
+tail -f /var/log/nginx/error.log
+chmod 600 key.pem
+~~~
+Q: TCP vs UDP?
+A: TCP guarantees order and delivery, so it is used for web, email and databases. UDP sends without guarantees but is faster, so it suits calls, games and DNS. HTTP/3 builds reliability on top of UDP.
+Q: What does HTTPS protect against?
+A: Reading or changing traffic on the way, and fake servers. It does not protect against bugs in your own app.
+DRILL: Practise in a Linux shell (WSL is fine): find the process on port 3000 and stop it, find the 5 largest files in a folder, count 500 errors in a log. Then record yourself explaining "what happens when you open a URL" in under 3 minutes.
+DONE: No notes in the recording. You listened to it and fixed one weak part.
+ANS:
+~~~
+ss -ltnp | grep :3000 ; kill <pid>
+du -ah . | sort -rh | head -5
+grep -c '" 500 ' access.log
+awk '$9 == 500 {print $7}' access.log | sort | uniq -c | sort -rn | head
+~~~
+AVOID: Do not use `kill -9` first. Plain `kill` lets the program finish its work and close connections.
+
+# AWS basics: EC2, IAM and security groups
+You need only a small part of AWS for a first job.
+- EC2: a virtual server. S3: file storage. RDS: a managed database. IAM: who can do what. VPC: your private network. CloudWatch: logs and alarms.
+- A region is a location, such as Mumbai (`ap-south-1`). An availability zone is a separate data centre inside it.
+- A security group is a firewall around a server. Allow only the ports you need.
+IAM rule: least privilege. Give the smallest permission that works. Never use the root account for daily work, and turn on MFA.
+~~~
+# on a fresh Ubuntu server
+ssh -i key.pem ubuntu@<ip>
+sudo apt update && sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker ubuntu     # log out and in again
+
+# security group
+22   SSH    only your IP
+80   HTTP   everyone
+443  HTTPS  everyone
+5432        nobody from the internet
+~~~
+Q: IAM user or IAM role?
+A: A user has long-lived credentials for a person. A role gives temporary credentials to a service, such as an EC2 server reading S3. Prefer roles so no keys sit on the server.
+Q: Vertical or horizontal scaling?
+A: Vertical means a bigger server: simple, but it has a limit and one point of failure. Horizontal means more servers behind a load balancer.
+DRILL: Create an AWS account, turn on MFA and set a budget alert before anything else. Launch a small server, connect over SSH and run your Docker image on it.
+DONE: Your API answers on the public IP. The budget alert exists. You stopped or deleted what you do not need.
+ANS:
+~~~
+docker login ghcr.io
+docker run -d --restart unless-stopped -p 80:3000 --env-file .env ghcr.io/you/notes-api:latest
+curl http://<ip>/health
+~~~
+AVOID: Do not leave AWS keys in code or Git. Bots scan public repositories within minutes and you pay the bill. Check the current free tier terms before creating anything.
+
+# S3, RDS and uploads
+S3 stores files (objects) in buckets. Never keep user uploads on the server's own disk: the server can be replaced and you may have several.
+The best way to upload is a presigned URL. Your API creates a short-lived link, and the browser sends the file directly to S3. Your server never carries the bytes.
+RDS runs PostgreSQL for you with backups, updates and failover. It costs more than running it yourself, but a lost database costs more still.
+~~~
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+app.post("/uploads", requireAuth, async (req, res) => {
+  const { type } = req.body;
+  if (!["image/png", "image/jpeg"].includes(type))
+    throw new AppError(422, "Only PNG or JPEG");
+  const key = `users/${req.user.id}/${crypto.randomUUID()}`;
+  const url = await getSignedUrl(s3,
+    new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: type }),
+    { expiresIn: 60 });
+  res.json({ url, key });
+});
+~~~
+Q: Why not store images in the database?
+A: They make the database large, backups slow and queries heavier. Store the file in S3 and only its key in the database.
+Q: How do you keep a bucket private but show images?
+A: Keep public access blocked. Give presigned GET links, or put a CDN in front that is allowed to read the bucket.
+DRILL: Add an avatar upload to your project using a presigned URL. Store only the key in PostgreSQL.
+DONE: The bucket is private. A PDF is refused. The link stops working after a minute.
+ANS:
+~~~
+// browser
+const { url, key } = await api.post("/uploads", { type: file.type });
+const r = await fetch(url, {
+  method: "PUT", body: file, headers: { "content-type": file.type } });
+if (!r.ok) throw new Error("Upload failed");
+await api.patch("/me", { avatarKey: key });
+~~~
+AVOID: Do not trust the file name or type the browser sends. Create your own key, and limit the size.
+
+# Reverse proxy and HTTPS
+A reverse proxy such as Nginx or Caddy stands in front of your app. It handles HTTPS, serves static files, compresses responses and spreads traffic over several app servers.
+Your Node process then listens only on a private port. Certificates are free from Let's Encrypt, and Caddy renews them for you.
+~~~
+server {
+  listen 443 ssl;
+  server_name api.example.com;
+  ssl_certificate     /etc/letsencrypt/live/api.example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/api.example.com/privkey.pem;
+  client_max_body_size 5m;
+
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+~~~
+Q: Forward proxy vs reverse proxy?
+A: A forward proxy acts for the client, like an office network filter. A reverse proxy acts for the server and hides the machines behind it.
+Q: You see 502 Bad Gateway. What do you check?
+A: The proxy works but the app behind it does not answer. Check that the app is running, on the right port, and read its logs. 504 means it answered too slowly.
+DRILL: Put a proxy with HTTPS in front of your deployed API. If you have no domain, use a free subdomain or run it locally with self-signed certificates.
+DONE: HTTP redirects to HTTPS. Port 3000 is closed to the internet. Stop the app and see the 502 yourself.
+ANS:
+~~~
+# Caddyfile, the short way
+api.example.com {
+  encode gzip
+  reverse_proxy api:3000
+}
+# in Express, so req.ip and secure cookies work behind the proxy
+app.set("trust proxy", 1);
+~~~
+AVOID: Do not spend three days on Nginx options. A working config you understand is enough.
+
+# Logs, monitoring and configuration
+When production breaks at night, logs are your eyes. Write them as JSON with a level, a request id and useful fields, so they can be searched.
+- Logs tell you what happened. Metrics tell you how much and how fast. Traces show where the time went.
+- Watch four things: traffic, errors, latency, and how full the system is.
+- Look at p95 latency, not only the average. An average hides the slow 5%.
+Configuration comes from environment variables. Check it at startup and stop at once if something is missing.
+~~~
+const Env = z.object({
+  DATABASE_URL: z.string().url(),
+  JWT_SECRET: z.string().min(32),
+  PORT: z.coerce.number().default(3000),
+});
+export const env = Env.parse(process.env);   // crash early, clearly
+
+app.use((req, res, next) => {
+  req.id = req.get("x-request-id") ?? crypto.randomUUID();
+  req.log = logger.child({ reqId: req.id });
+  res.set("x-request-id", req.id);
+  next();
+});
+app.get("/health", async (_, res) => {
+  await pool.query("SELECT 1");
+  res.json({ ok: true });
+});
+~~~
+Q: What must never be logged?
+A: Passwords, tokens, card numbers and personal data you don't need. Redact them in the logger's settings.
+Q: Why measure p95 or p99?
+A: They show what your slowest users feel. An average of 100 ms can hide 1 in 20 people waiting 5 seconds.
+DRILL: Add structured logs with request ids, a health route, startup config checks and an uptime alert to your deployed project.
+DONE: Given a request id, you can find every log line for it. Removing a variable stops the app with a clear message.
+ANS:
+~~~
+import pino from "pino";
+export const logger = pino({
+  redact: ["req.headers.authorization", "req.headers.cookie", "*.password"],
+});
+res.on("finish", () => req.log.info({
+  method: req.method, path: req.path, status: res.statusCode, ms: Date.now() - start,
+}, "request"));
+~~~
+AVOID: Do not leave `console.log("here 1")` in a project you show to interviewers.
+
+# Redis and caching
+A cache keeps a copy of slow data in fast memory. Redis is an in-memory store used for caching, sessions, rate limits, queues and leaderboards.
+Cache-aside is the pattern to know: look in the cache; if missing, read the database and save it with an expiry time (TTL).
+The hard part is stale data. After a write, delete the key. Also keep a TTL, so a mistake heals itself.
+~~~
+async function getProduct(id) {
+  const key = `product:${id}`;
+  const hit = await redis.get(key);
+  if (hit) return JSON.parse(hit);
+
+  const p = await repo.find(id);
+  if (p) await redis.set(key, JSON.stringify(p), "EX", 300);   // ioredis
+  return p;
+}
+async function updateProduct(id, patch) {
+  const p = await repo.update(id, patch);
+  await redis.del(`product:${id}`);
+  return p;
+}
+~~~
+Q: Why delete the cache key instead of updating it?
+A: Two updates can finish in a different order in the cache than in the database, leaving an old value. Deleting makes the next read load the true one.
+Q: What is a cache stampede?
+A: A popular key expires and thousands of requests hit the database together. Fix it with a short lock, slightly random TTLs, or by refreshing early.
+DRILL: Cache one slow endpoint of your project. Measure it with 200 requests before and after. Handle Redis being down.
+DONE: You have before and after numbers. Stopping Redis makes the app slower, not broken.
+ANS:
+~~~
+async function cached(key, ttl, load) {
+  try { const h = await redis.get(key); if (h) return JSON.parse(h); }
+  catch (e) { logger.warn(e, "cache read failed"); }
+  const v = await load();
+  redis.set(key, JSON.stringify(v), "EX", ttl).catch(() => {});
+  return v;
+}
+// measure: npx autocannon -a 200 http://localhost:3000/products
+~~~
+AVOID: Do not add Redis to look advanced. An interviewer will ask what was slow. Have a number.
+
+# Rate limiting
+A rate limit stops one client from using too much: password guessing, scraping, or a broken loop.
+- Fixed window: count per minute. Simple, but allows a double burst at the edge.
+- Sliding window: smoother and more accurate.
+- Token bucket: tokens refill steadily and each request spends one. Allows short bursts. This is the one to explain in interviews.
+Keep counters in Redis, not in memory, so all your servers share them. Return 429 with a `Retry-After` header.
+~~~
+class TokenBucket {
+  constructor(capacity, perSec) {
+    this.cap = capacity; this.rate = perSec;
+    this.tokens = capacity; this.last = Date.now();
+  }
+  take() {
+    const now = Date.now();
+    this.tokens = Math.min(this.cap, this.tokens + (now - this.last) / 1000 * this.rate);
+    this.last = now;
+    if (this.tokens < 1) return false;
+    this.tokens -= 1;
+    return true;
+  }
+}
+~~~
+Q: Limit by IP or by user?
+A: Both. By user or API key for logged-in calls. By IP for login and signup, with a higher limit, because an office or mobile network can share one IP.
+Q: Why does an in-memory limiter fail with three servers?
+A: Each has its own count, so the real limit becomes three times higher, and it resets on every deploy.
+DRILL: Build a Redis fixed-window limiter as Express middleware from scratch: 5 login attempts per minute per email plus IP.
+DONE: The sixth try gives 429 with `Retry-After`. A script with 20 parallel requests cannot pass more than 5.
+ANS:
+~~~
+const limit = (name, max, sec, keyOf) => async (req, res, next) => {
+  const key = `rl:${name}:${keyOf(req)}`;
+  const [[, n], , [, ttl]] = await redis.multi()
+    .incr(key).expire(key, sec, "NX").ttl(key).exec();   // NX: set once per window
+  if (n > max) return res.set("Retry-After", String(ttl)).status(429)
+    .json({ error: "Too many attempts. Try again soon." });
+  next();
+};
+app.post("/login", limit("login", 5, 60, r => `${r.ip}:${r.body.email}`), login);
+~~~
+AVOID: Do not write "read count, then add one" as two steps. Parallel requests slip between them. `INCR` is atomic.
+
+# Queues and background jobs
+If work is slow or can fail (emails, PDFs, video, webhooks), do not make the user wait. Put a job in a queue and answer at once with 202. A separate worker does it later.
+Queues also absorb spikes and retry failures. Most queues deliver at least once, so a job can run twice. Make jobs idempotent: running twice has the same effect as once.
+~~~
+import { Queue, Worker } from "bullmq";
+const emails = new Queue("emails", { connection });
+
+await emails.add("receipt", { orderId }, {
+  jobId: `receipt-${orderId}`,              // no duplicates while it exists
+  attempts: 5,
+  backoff: { type: "exponential", delay: 1000 },
+});
+
+new Worker("emails", async (job) => {
+  const o = await repo.order(job.data.orderId);
+  if (o.receipt_sent_at) return;            // idempotent
+  await mailer.sendReceipt(o);
+  await repo.markReceiptSent(o.id);
+}, { connection, concurrency: 5 });
+~~~
+Q: What is a dead letter queue?
+A: A place for jobs that failed every retry, so you can look at them and replay them instead of losing them.
+Q: Queue or cron job?
+A: A queue reacts to an event now and spreads the work. Cron runs at a fixed time, such as a nightly report. Often cron adds jobs to a queue.
+DRILL: Move one slow task in your project to a queue with retries. Make the worker crash halfway and see what happens.
+DONE: The API answers in under 100 ms. Killing the worker loses no job. Running a job twice does not send two emails.
+ANS:
+~~~
+// claim first, so two workers cannot both send
+const { rowCount } = await pool.query(
+  `UPDATE orders SET receipt_sent_at = now()
+   WHERE id = $1 AND receipt_sent_at IS NULL`, [orderId]);
+if (!rowCount) return;
+try { await mailer.sendReceipt(orderId); }
+catch (e) {
+  await pool.query("UPDATE orders SET receipt_sent_at = NULL WHERE id = $1", [orderId]);
+  throw e;   // let the queue retry
+}
+~~~
+AVOID: Do not use `setTimeout` as a queue. A restart forgets everything.
+
+# Pagination and the N+1 problem
+Never return a whole table. Page it.
+- Offset (`LIMIT 20 OFFSET 4000`): simple and lets users jump to a page. Slow for deep pages, because the database still walks past the skipped rows. New rows can also cause repeats.
+- Cursor: "give me 20 after this one". Fast at any depth and stable. Best for feeds and infinite scroll.
+N+1 is one query for a list, then one more query per item. 50 posts become 51 queries. Fix it with a JOIN or one query using `ANY`.
+~~~
+-- cursor, newest first; id breaks ties
+SELECT id, title, created_at FROM posts
+WHERE (created_at, id) < ($1, $2)
+ORDER BY created_at DESC, id DESC
+LIMIT 21;                      -- one extra tells you if there is a next page
+
+// N+1
+for (const p of posts) p.author = await getUser(p.author_id);
+
+// fixed: 2 queries
+const ids = [...new Set(posts.map(p => p.author_id))];
+const { rows } = await pool.query("SELECT id, name FROM users WHERE id = ANY($1)", [ids]);
+const byId = new Map(rows.map(u => [u.id, u]));
+posts.forEach(p => { p.author = byId.get(p.author_id); });
+~~~
+Q: Why include `id` in the cursor?
+A: Two rows can have the same time. Without a unique second column, rows at the boundary get skipped or repeated.
+Q: How do you notice N+1?
+A: Log queries per request. If the number grows with the list size, you have it.
+DRILL: Add cursor pagination to a list in your project, and find and fix one N+1. Count queries before and after.
+DONE: Page 500 is as fast as page 1. Inserting a row while paging causes no duplicates.
+ANS:
+~~~
+const enc = (r) => Buffer.from(JSON.stringify([r.created_at, r.id])).toString("base64url");
+const dec = (s) => JSON.parse(Buffer.from(s, "base64url").toString());
+
+const rows = await repo.list(cursor ? dec(cursor) : null, limit + 1);
+const more = rows.length > limit;
+const items = rows.slice(0, limit);
+res.json({ items, next: more ? enc(items.at(-1)) : null });
+~~~
+AVOID: Do not accept any `limit` from the client. Cap it, for example at 100.
+
+# Web security
+Know five attacks: what it is, and how to stop it.
+- SQL injection: input becomes SQL. Stop it with placeholders.
+- XSS: an attacker's script runs in your page. React escapes text by default; danger comes from `dangerouslySetInnerHTML`. Add a Content-Security-Policy.
+- CSRF: another site makes the browser send a request with your cookie. Use `SameSite` cookies and a CSRF token.
+- Broken access control: changing `/orders/5` to `/orders/6` shows someone else's order. Check ownership in every query.
+- SSRF: your server is tricked into fetching an internal address. Allow only known hosts.
+CORS is not a security wall for your API. It is a browser rule about which other sites may read your responses. curl ignores it.
+~~~
+app.use(helmet());
+app.use(cors({ origin: ["https://app.example.com"], credentials: true }));
+app.use(express.json({ limit: "100kb" }));
+
+// wrong: trusts the id alone
+SELECT * FROM orders WHERE id = $1
+// right
+SELECT * FROM orders WHERE id = $1 AND customer_id = $2
+~~~
+Q: You get a CORS error. Is the server down?
+A: Usually not. The browser blocked your page from reading the response because the server did not allow your origin. Fix the headers on the server, not in the frontend.
+Q: XSS vs CSRF?
+A: XSS runs the attacker's code inside your site. CSRF uses the victim's logged-in browser to send an unwanted request, without running code on your site.
+DRILL: Attack your own project. Try another user's id, a script tag in every text field, SQL in every input, a huge body, and 100 login attempts. Fix what breaks.
+DONE: A written list of five attempts with the result and the fix. This is a great interview story.
+ANS:
+~~~
+curl -b cookieA.txt localhost:3000/notes/2            # B's note: expect 404
+curl -d '{"title":"<script>alert(1)</script>"}' ...   # shows as text
+curl -d "{\"email\":\"' OR 1=1 --\"}" ...             # 422
+head -c 5000000 /dev/zero | curl --data-binary @- ... # 413
+~~~
+AVOID: Attack only your own local project. Testing a client's or company's site without written permission is illegal.
+
+# React: rendering and state
+A component is a function that returns UI for its current props and state. When state changes, React calls it again, compares the new result with the old one, and updates only the DOM that changed.
+State is a snapshot. Calling `setCount(count + 1)` three times adds one, because all three read the same `count`. Use the updater form.
+- Never change state directly. Create a new object or array.
+- A `key` tells React which list item is which. Using the index breaks when items move or are deleted.
+- If you can calculate a value from state or props, do not store it in state.
+~~~
+setCount(c => c + 1);                       // safe
+setUser(u => ({ ...u, name: "New" }));      // new object
+setItems(xs => xs.filter(x => x.id !== id));
+
+function Cart({ items }) {
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0); // derived, not state
+  return (
+    <>
+      <ul>{items.map(i => <li key={i.id}>{i.name}</li>)}</ul>
+      <p>Total: {total}</p>
+    </>
+  );
+}
+~~~
+Q: What causes a component to re-render?
+A: Its state changed, its parent re-rendered, or a context it uses changed. A re-render does not always mean a DOM change.
+Q: Controlled vs uncontrolled input?
+A: Controlled: React state holds the value and updates on each key press. Uncontrolled: the DOM holds it and you read it with a ref or on submit.
+DRILL: Machine coding: build a todo app with add, edit, delete, filter and a live count in React with TypeScript. 45 minutes, no AI, no CSS library.
+DONE: Works with the keyboard. The count is derived. Items keep identity when deleting from the middle.
+ANS:
+~~~
+type Todo = { id: string; text: string; done: boolean };
+type Filter = "all" | "open" | "done";
+const [todos, setTodos] = useState<Todo[]>([]);
+const [filter, setFilter] = useState<Filter>("all");
+const shown = todos.filter(t =>
+  filter === "all" ? true : filter === "done" ? t.done : !t.done);
+const add = (text: string) => text.trim() &&
+  setTodos(ts => [...ts, { id: crypto.randomUUID(), text: text.trim(), done: false }]);
+const toggle = (id: string) =>
+  setTodos(ts => ts.map(t => t.id === id ? { ...t, done: !t.done } : t));
+~~~
+AVOID: Do not start styling before the logic works. Many people fail machine coding with a pretty, broken app.
+
+# React: effects and data fetching
+`useEffect` syncs your component with something outside React: a network call, a timer, a subscription. It runs after the screen updates.
+The dependency array lists every value from the component that the effect uses. The returned function cleans up before the next run and on unmount.
+Most effects beginners write are not needed. Do not use one to calculate a value or to react to a click; do that in render or in the event handler.
+~~~
+useEffect(() => {
+  const ctrl = new AbortController();
+  setState({ status: "loading" });
+  fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
+    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    .then(data => setState({ status: "ok", data }))
+    .catch(e => {
+      if (e.name !== "AbortError") setState({ status: "error", error: e.message });
+    });
+  return () => ctrl.abort();   // cancel the old search
+}, [q]);
+~~~
+Q: What is the race condition in a search box?
+A: You type "ab", then "abc". If the "ab" answer arrives last, it overwrites the right one. Abort the old request in cleanup.
+Q: Why does the effect run twice in development?
+A: Strict Mode mounts, unmounts and mounts again to show missing cleanup. It does not happen in production.
+DRILL: Machine coding: an autocomplete search with debounce, loading, empty and error states, keyboard arrows and Enter. 60 minutes, no AI.
+DONE: Fast typing never shows an old result. All four states are visible.
+ANS:
+~~~
+function useDebounced<T>(value: T, ms = 300) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+const onKeyDown = (e: React.KeyboardEvent) => {
+  if (!items.length) return;
+  if (e.key === "ArrowDown") { e.preventDefault(); setActive(i => (i + 1) % items.length); }
+  if (e.key === "ArrowUp") { e.preventDefault(); setActive(i => (i - 1 + items.length) % items.length); }
+  if (e.key === "Enter" && items[active]) choose(items[active]);
+};
+~~~
+AVOID: Do not silence the dependency warning with a comment. The warning is usually right and you have a bug.
+
+# React: performance and custom hooks
+Measure first with the React Profiler. Then fix the real cause.
+- Move state down, so fewer components re-render.
+- `React.memo` skips a re-render when props are equal by reference.
+- `useMemo` keeps a calculated value. `useCallback` keeps a function. They help only when the calculation is heavy or the value goes to a memoised child.
+- For lists of thousands, render only the visible rows (virtualisation).
+A custom hook is a function starting with `use` that shares logic, not state. Each component gets its own copy.
+Context passes a value deep without props. Every consumer re-renders when it changes, so split contexts that change at different speeds.
+~~~
+const Row = React.memo(function Row({ item, onPick }) {
+  return <li onClick={() => onPick(item.id)}>{item.name}</li>;
+});
+function List({ items }) {
+  const [picked, setPicked] = useState(null);
+  const onPick = useCallback((id) => setPicked(id), []); // stable, so memo works
+  const sorted = useMemo(() => [...items].sort(byName), [items]);
+  return <ul>{sorted.map(i => <Row key={i.id} item={i} onPick={onPick} />)}</ul>;
+}
+~~~
+Q: Should you wrap everything in useMemo?
+A: No. It costs memory and makes code harder to read. The React Compiler can also do much of this for you. Use it by hand where profiling shows a need.
+Q: useRef vs useState?
+A: Changing a ref does not re-render. Use it for DOM nodes, timers and values the screen does not show.
+DRILL: Machine coding: a star rating, an accordion and a modal as reusable components. Then write `useLocalStorage`. 75 minutes total.
+DONE: The modal closes with Escape and returns focus. The rating works with the keyboard.
+ANS:
+~~~
+function useLocalStorage<T>(key: string, initial: T) {
+  const [v, setV] = useState<T>(() => {
+    try { const s = localStorage.getItem(key); return s ? JSON.parse(s) as T : initial; }
+    catch { return initial; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage full or blocked */ }
+  }, [key, v]);
+  return [v, setV] as const;
+}
+~~~
+AVOID: Do not reach for Redux in a 60-minute round. Local state and lifting it up is what they want to see.
+
+# Next.js: how pages are rendered
+- SSG: HTML made at build time. Fastest. Blogs, marketing pages.
+- ISR: static, but rebuilt after a time or on demand. Product pages.
+- SSR: HTML made for each request. Personal or always-fresh pages.
+- CSR: the browser fetches and draws. Dashboards behind login.
+In the App Router, components are Server Components by default. They run on the server, can read the database, and send no JavaScript. Add `"use client"` only where you need state, effects or click handlers.
+Hydration is when React attaches to the server's HTML in the browser. If the first client render differs (dates, random numbers), you get a hydration error.
+~~~
+// app/products/[id]/page.tsx  : server component
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const product = await getProduct(id);   // direct database call is fine here
+  if (!product) notFound();
+  return (
+    <main>
+      <h1>{product.name}</h1>
+      <AddToCart id={product.id} />       {/* small client component */}
+    </main>
+  );
+}
+~~~
+Q: Server Component vs SSR?
+A: SSR makes HTML from components, then ships their JavaScript to hydrate. A Server Component's code never goes to the browser at all. They work together.
+Q: When do you choose Next.js over plain React?
+A: When SEO, first load speed or server rendering matter. For an internal dashboard, plain React with Vite is simpler.
+DRILL: Take one existing Next.js project of yours. List every route, how it is rendered and why. Move `"use client"` as low in the tree as you can on two pages.
+DONE: You measured page JavaScript before and after. You can defend each rendering choice.
+ANS:
+~~~
+export const revalidate = 3600;                  // ISR: rebuild at most every hour
+export async function generateStaticParams() {   // build these pages ahead
+  return (await topProducts()).map(p => ({ id: String(p.id) }));
+}
+// measure: next build prints route types; compare JS in the browser Network tab
+~~~
+AVOID: Do not put `"use client"` at the top of every file. You then lose the main reason to use the App Router.
+
+# Next.js: data, actions and caching
+Read data directly in Server Components. For changes, use a Server Action from a form, or a Route Handler when another client (mobile, webhook) also needs an API.
+A Server Action is a public endpoint, even if you never show the button. Check login and validate input inside it every time.
+After a change, tell Next.js which cached page is now old using `revalidatePath` or `revalidateTag`. Caching defaults have changed between versions, so state your version in an interview and set caching explicitly.
+~~~
+"use server";
+export async function createNote(prev: State, form: FormData): Promise<State> {
+  const user = await getUser();
+  if (!user) return { error: "Please log in" };
+  const parsed = NoteInput.safeParse({ title: form.get("title") });
+  if (!parsed.success) return { error: "Title is required" };
+  await db.insertNote(user.id, parsed.data);
+  revalidatePath("/notes");
+  return { error: null };
+}
+
+"use client";
+const [state, action, pending] = useActionState(createNote, { error: null });
+<form action={action}>
+  <input name="title" />
+  <button disabled={pending}>Save</button>
+  {state.error && <p role="alert">{state.error}</p>}
+</form>
+~~~
+Q: Server Action or Route Handler?
+A: Action for forms and buttons in your own app. Route Handler for webhooks, mobile apps, file downloads or a public API.
+Q: Where do you check authorisation?
+A: Close to the data, in every action and query. Middleware is good for redirects, but it must not be your only check.
+DRILL: Build notes CRUD in Next.js with Server Actions, validation, pending state and an error message, connected to your PostgreSQL.
+DONE: Works with a slow network. Calling the action while logged out changes nothing.
+ANS:
+~~~
+export async function deleteNote(id: number) {
+  "use server";
+  const user = await getUser();
+  if (!user) throw new Error("Unauthorised");
+  await pool.query("DELETE FROM notes WHERE id = $1 AND user_id = $2", [id, user.id]);
+  revalidatePath("/notes");
+}
+<form action={deleteNote.bind(null, note.id)}><button>Delete</button></form>
+~~~
+AVOID: Do not pass whole database rows to client components. Everything you pass is visible in the browser, including fields you do not show.
+
+# Python for JavaScript developers
+You already know how to program. Learn the differences.
+- Indentation makes blocks. `None`, `True`, `False`. `and`, `or`, `not`.
+- `==` compares values, `is` compares identity. Use `is None`.
+- Empty lists, dicts and strings are falsy, unlike in JavaScript.
+- `list` = array, `dict` = object/Map, `tuple` = fixed list, `set` = unique values.
+- Use a virtual environment for each project.
+~~~
+python -m venv .venv && source .venv/bin/activate
+
+name = "Asha"
+nums = [3, 1, 2]
+print(f"{name} has {len(nums)} items")
+
+for i, n in enumerate(nums):
+    print(i, n)
+
+ages = {"a": 20, "b": 25}
+for k, v in ages.items():
+    print(k, v)
+ages.get("z", 0)     # 0, no error
+
+first, *rest = nums  # 3, [1, 2]
+nums[-1]             # 2, last item
+nums[::-1]           # reversed copy
+~~~
+Q: List vs tuple?
+A: A list can change. A tuple cannot, so it can be a dict key and signals fixed data such as coordinates.
+Q: What is a virtual environment?
+A: A private folder of packages for one project, so two projects can use different versions.
+DRILL: Rewrite five DSA problems you already solved in JavaScript in Python: two sum, valid anagram, valid parentheses, max subarray, binary search.
+DONE: All five in 60 minutes using Python style, not translated JavaScript.
+ANS:
+~~~
+def two_sum(nums, target):
+    seen = {}
+    for i, n in enumerate(nums):
+        if target - n in seen:
+            return [seen[target - n], i]
+        seen[n] = i
+
+def is_valid(s):
+    pairs, stack = {")": "(", "]": "[", "}": "{"}, []
+    for c in s:
+        if c in pairs:
+            if not stack or stack.pop() != pairs[c]:
+                return False
+        else:
+            stack.append(c)
+    return not stack
+~~~
+AVOID: Do not switch your DSA interviews to Python now. Stay in JavaScript, where you are fluent.
+
+# Python: comprehensions, files and errors
+A comprehension builds a list, dict or set in one readable line. If it needs two conditions and a nested loop, write a normal loop.
+A generator gives one item at a time using `yield`, so it can handle huge files with little memory.
+`with` closes files and connections for you, even when an error happens. Catch specific exceptions, not everything.
+~~~
+squares = [n * n for n in range(10) if n % 2 == 0]
+by_id = {u["id"]: u for u in users}
+
+from collections import Counter, defaultdict
+Counter("banana").most_common(1)     # [('a', 3)]
+groups = defaultdict(list)
+for u in users:
+    groups[u["city"]].append(u)
+
+def read_rows(path):
+    with open(path) as f:
+        for line in f:
+            yield line.rstrip("\n").split(",")
+
+try:
+    n = int(text)
+except ValueError:
+    n = 0
+~~~
+Q: What is wrong with `def add(x, items=[])`?
+A: The default list is created once and shared by every call, so it keeps growing. Use `items=None` and create a list inside.
+Q: Generator vs list?
+A: A list holds everything in memory. A generator makes items as you ask, and can be used only once.
+DRILL: Write a script that reads a sales CSV and prints total by month, the top 5 products and rows with bad data. Use only the standard library.
+DONE: Bad rows are counted and reported, not hidden, and do not stop the script.
+ANS:
+~~~
+import csv, sys
+from collections import Counter
+months, products, bad = Counter(), Counter(), []
+with open(sys.argv[1], newline="") as f:
+    for i, r in enumerate(csv.DictReader(f), start=2):
+        try:
+            amt = float(r["amount"])
+            months[r["date"][:7]] += amt
+            products[r["product"]] += amt
+        except (KeyError, TypeError, ValueError) as e:
+            bad.append((i, repr(e)))
+print(dict(months), products.most_common(5), f"{len(bad)} bad rows", sep="\n")
+~~~
+AVOID: Do not write `except: pass`. It hides everything, even your own typos.
+
+# Python: functions, classes and type hints
+Type hints document the code and let tools check it. Python does not enforce them when running, but Pydantic does use them to validate data.
+`*args` collects extra positional arguments, `**kwargs` collects named ones. A decorator wraps a function to add behaviour, like Express middleware.
+The GIL lets one thread run Python code at a time in the standard build. So use `asyncio` or threads for waiting (network), and multiple processes for heavy CPU work.
+~~~
+from dataclasses import dataclass
+import functools, time
+
+@dataclass
+class Student:
+    name: str
+    marks: list[int]
+
+    @property
+    def average(self) -> float:
+        return sum(self.marks) / len(self.marks) if self.marks else 0.0
+
+def timed(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        t = time.perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(fn.__name__, f"{time.perf_counter() - t:.3f}s")
+    return wrapper
+~~~
+Q: What does a decorator do?
+A: It takes a function and returns a new one with extra behaviour. `@timed` above `def f` means `f = timed(f)`.
+Q: What is the difference between `@staticmethod` and `@classmethod`?
+A: A static method gets nothing automatically. A class method gets the class as its first argument and is often used as a second constructor.
+DRILL: Write a `retry(times, delay)` decorator with increasing delay, and a bank account class with deposit, withdraw and clear errors.
+DONE: `retry` keeps the function's name, returns its value, and raises the last error.
+ANS:
+~~~
+def retry(times=3, delay=0.5):
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrapper(*a, **k):
+            for i in range(times):
+                try:
+                    return fn(*a, **k)
+                except Exception:
+                    if i == times - 1:
+                        raise
+                    time.sleep(delay * 2 ** i)
+        return wrapper
+    return deco
+~~~
+AVOID: Do not learn Django, Flask, pandas and FastAPI together. FastAPI only.
+
+# FastAPI and Pydantic
+FastAPI builds APIs from type hints. Pydantic models validate input and shape output, like Zod. You get interactive docs at `/docs` for free.
+`async def` routes run on the event loop, so never call slow blocking code inside them. Plain `def` routes run in a thread pool, which is safe for blocking libraries.
+~~~
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+class NoteIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    body: str = ""
+
+class NoteOut(NoteIn):
+    id: int
+
+notes: dict[int, NoteOut] = {}
+
+@app.post("/notes", response_model=NoteOut, status_code=201)
+def create(note: NoteIn):
+    n = NoteOut(id=len(notes) + 1, **note.model_dump())
+    notes[n.id] = n
+    return n
+
+@app.get("/notes/{note_id}", response_model=NoteOut)
+def get(note_id: int):
+    if note_id not in notes:
+        raise HTTPException(404, "Note not found")
+    return notes[note_id]
+~~~
+Q: What does `response_model` do?
+A: It filters and validates the output, so a field like `password_hash` cannot leak by accident.
+Q: `def` or `async def` in FastAPI?
+A: `async def` with async libraries. Plain `def` with blocking ones, so FastAPI uses a thread and the event loop stays free.
+DRILL: Rebuild your notes API in FastAPI: CRUD in memory, validation, 404s, a query filter and 5 tests with `TestClient`.
+DONE: Everything works from `/docs`. Invalid input gives 422 without code from you.
+ANS:
+~~~
+from fastapi.testclient import TestClient
+client = TestClient(app)
+
+def test_create_and_get():
+    r = client.post("/notes", json={"title": "Hi"})
+    assert r.status_code == 201
+    assert client.get(f"/notes/{r.json()['id']}").json()["title"] == "Hi"
+
+def test_empty_title():
+    assert client.post("/notes", json={"title": ""}).status_code == 422
+~~~
+AVOID: Do not learn FastAPI from zero as if it were new. Map each idea to Express: route, middleware, validation, error.
+
+# FastAPI with PostgreSQL
+Dependency injection means a route asks for what it needs and FastAPI provides it: a database connection, the current user. Tests can replace a dependency with a fake.
+A dependency with `yield` runs code before and after the request, which is perfect for opening and closing a connection. `lifespan` runs code at app start and stop.
+~~~
+from contextlib import asynccontextmanager
+from typing import Annotated
+from fastapi import Depends, FastAPI, HTTPException
+from psycopg_pool import ConnectionPool
+from psycopg.rows import dict_row
+
+pool = ConnectionPool(DATABASE_URL, open=False, kwargs={"row_factory": dict_row})
+
+@asynccontextmanager
+async def lifespan(app):
+    pool.open()
+    yield
+    pool.close()
+
+app = FastAPI(lifespan=lifespan)
+
+def get_conn():
+    with pool.connection() as conn:   # commits, or rolls back on error
+        yield conn
+Conn = Annotated[object, Depends(get_conn)]
+
+@app.get("/notes/{note_id}")
+def get_note(note_id: int, conn: Conn):
+    row = conn.execute("SELECT id, title FROM notes WHERE id = %s", (note_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Note not found")
+    return row
+~~~
+Q: Why use dependency injection?
+A: Shared setup lives in one place, routes stay short, and tests can swap the real database or user for a fake.
+Q: Is `%s` here string formatting?
+A: No. It is psycopg's placeholder and the values are sent separately, so it is safe. An f-string would not be.
+DRILL: Connect yesterday's API to PostgreSQL. Add a `current_user` dependency and ownership checks. Run it in Docker.
+DONE: Same behaviour as your Node API. You can compare the two frameworks in one minute.
+ANS:
+~~~
+def current_user(conn: Conn, sid: Annotated[str | None, Cookie()] = None):
+    row = sid and conn.execute(
+        "SELECT user_id FROM sessions WHERE id = %s AND expires_at > now()", (sid,)).fetchone()
+    if not row:
+        raise HTTPException(401, "Please log in")
+    return row["user_id"]
+User = Annotated[int, Depends(current_user)]
+
+@app.get("/notes")
+def list_notes(user: User, conn: Conn):
+    return conn.execute(
+        "SELECT id, title FROM notes WHERE user_id = %s ORDER BY id DESC", (user,)).fetchall()
+~~~
+AVOID: Do not hide behind an ORM before you can write the SQL it produces.

@@ -1,0 +1,985 @@
+# Closures and scope
+A closure is a function that remembers the variables around it, even after the outer function has finished. JavaScript looks for a variable in the current function first, then outward, one scope at a time.
+Each call to the outer function creates a new, separate set of variables. That is why two counters made from the same factory do not affect each other.
+- `let` and `const` are block scoped. `var` is function scoped, which causes the famous loop bug.
+- Closures hold a live link to the variable, not a copy of its value.
+- Real uses: private state, debounce, memoize, React hooks, Express middleware factories.
+~~~
+function counter() {
+  let n = 0;               // private
+  return { inc: () => ++n, get: () => n };
+}
+const a = counter(), b = counter();
+a.inc(); a.inc(); b.inc();
+a.get(); // 2
+b.get(); // 1
+
+for (var i = 0; i < 3; i++) setTimeout(() => console.log(i)); // 3 3 3
+for (let j = 0; j < 3; j++) setTimeout(() => console.log(j)); // 0 1 2
+~~~
+Q: Why does the `var` loop print 3 3 3?
+A: All three callbacks share one `i`. They run after the loop ends, when `i` is 3. `let` creates a new variable for every iteration.
+Q: Can closures cause memory leaks?
+A: Yes. If a long-lived function (an event listener, a cache) closes over a large object, that object cannot be freed until the function itself is released.
+DRILL: Write `debounce(fn, ms)` and `once(fn)` from an empty file. Debounce runs `fn` only after calls stop for `ms`. Once runs `fn` a single time and returns the first result forever.
+DONE: Arguments and `this` reach the original function. You can explain which variable is closed over in each.
+ANS:
+~~~
+const debounce = (fn, ms) => {
+  let t;
+  return function (...args) {
+    clearTimeout(t);
+    t = setTimeout(() => fn.apply(this, args), ms);
+  };
+};
+const once = (fn) => {
+  let done = false, val;
+  return function (...args) {
+    if (!done) { done = true; val = fn.apply(this, args); }
+    return val;
+  };
+};
+~~~
+AVOID: Do not open Copilot, Cursor or any chat during the build. If you are stuck for 20 minutes, read the answer, close it, then write it again from memory.
+
+# this, prototypes and classes
+The value of `this` depends on how a function is called, not where it was written. Arrow functions are the exception: they take `this` from the surrounding scope.
+Four call styles, in order of priority: `new Fn()`, then `fn.call(obj)` / `apply` / `bind`, then `obj.fn()`, then a plain `fn()` (undefined in strict mode).
+Every object has a hidden link to a prototype. When a property is missing, JavaScript follows that link upward. `class` is cleaner syntax on top of this same system.
+~~~
+const user = {
+  name: "Asha",
+  hi() { return this.name; },
+  later() { return [1].map(() => this.name)[0]; } // arrow keeps this
+};
+user.hi();              // "Asha"
+const f = user.hi;
+f.call({ name: "B" });  // "B"
+// f() alone loses the object: TypeError in strict mode
+
+class Animal { speak() { return "..."; } }
+class Dog extends Animal { speak() { return super.speak() + "woof"; } }
+Object.getPrototypeOf(new Dog()) === Dog.prototype; // true
+~~~
+Q: Difference between `call`, `apply` and `bind`?
+A: `call` runs now with separate arguments. `apply` runs now with an array of arguments. `bind` does not run; it returns a new function with `this` fixed.
+Q: Why does passing `obj.method` as a callback break?
+A: Only the function is passed, not the object. The caller then calls it plainly, so `this` is lost. Wrap it in an arrow function or use `bind`.
+DRILL: Write your own `myBind` on `Function.prototype`, and an `EventEmitter` class with `on`, `off`, `emit` and `once`.
+DONE: `off` removes only the right listener. `once` fires a single time. `myBind` supports early arguments.
+ANS:
+~~~
+Function.prototype.myBind = function (ctx, ...early) {
+  const fn = this;
+  return (...late) => fn.apply(ctx, [...early, ...late]);
+};
+class EventEmitter {
+  #m = new Map();
+  on(e, fn) { this.#m.set(e, [...(this.#m.get(e) ?? []), fn]); return this; }
+  off(e, fn) { this.#m.set(e, (this.#m.get(e) ?? []).filter(f => f !== fn)); }
+  emit(e, ...a) { (this.#m.get(e) ?? []).forEach(f => f(...a)); }
+  once(e, fn) {
+    const w = (...a) => { this.off(e, w); fn(...a); };
+    this.on(e, w);
+  }
+}
+~~~
+AVOID: Do not memorise the output of tricky `this` puzzles. Learn the four call styles and work every puzzle out from them.
+
+# The event loop
+JavaScript runs your code on one thread. Slow work (network, disk, timers) is handed to the system. When it finishes, its callback waits in a queue until the call stack is empty.
+The order to remember: all synchronous code first, then every microtask (promise callbacks, `await` continuations), then one macrotask (`setTimeout`, I/O), then microtasks again.
+- In Node, `process.nextTick` runs even before promise callbacks.
+- Node handles many requests on one thread because most requests spend their time waiting, not computing.
+- A long loop blocks everyone. Move heavy CPU work to a worker thread or a queue.
+~~~
+console.log("A");
+setTimeout(() => console.log("B"), 0);
+Promise.resolve().then(() => console.log("C"));
+(async () => {
+  console.log("D");
+  await null;
+  console.log("E");
+})();
+console.log("F");
+// A D F C E B
+~~~
+Q: Why does `setTimeout(fn, 0)` not run immediately?
+A: It goes to the macrotask queue. It must wait for current code and all pending microtasks. The delay is a minimum, not a promise.
+Q: Is Node.js really single threaded?
+A: Your JavaScript is. Underneath, libuv uses a thread pool for file, DNS and some crypto work, and you can create worker threads yourself.
+DRILL: On paper, predict the output of five snippets you write mixing `setTimeout`, `Promise.then`, `async/await` and `process.nextTick`. Then run them. Next, write `sleep(ms)` and `runInSequence(tasks)`, where tasks are functions that return promises.
+DONE: All five predictions are right, or you can say exactly why one was wrong.
+ANS:
+~~~
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function runInSequence(tasks) {
+  const out = [];
+  for (const t of tasks) out.push(await t());
+  return out;
+}
+~~~
+AVOID: Do not run a snippet before you have written your prediction. Prediction is the practice; running it is only the check.
+
+# Promises and async/await
+A promise is an object for a value that will arrive later. It is pending, then either fulfilled or rejected, and it never changes after that.
+`await` pauses only the current async function, not the program. Use `try/catch` around it for errors.
+- `Promise.all`: run together, fail fast if any one fails.
+- `Promise.allSettled`: wait for all and get every result, including failures.
+- `Promise.race`: first to settle. `Promise.any`: first to succeed.
+The most common performance mistake is awaiting independent calls one after another.
+~~~
+// slow: total = 1s + 1s
+const u = await getUser(id);
+const o = await getOrders(id);
+
+// fast: total = 1s
+const [user, orders] = await Promise.all([getUser(id), getOrders(id)]);
+
+const withTimeout = (p, ms) => Promise.race([
+  p,
+  new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms)),
+]);
+~~~
+Q: What happens to the other calls when `Promise.all` rejects?
+A: They keep running. You just stop waiting for them. Promises cannot be cancelled; use `AbortController` with fetch to actually cancel.
+Q: Why does `await` inside `forEach` not work as expected?
+A: `forEach` ignores the returned promises, so the code after it runs immediately. Use `for...of` for sequence or `Promise.all(arr.map(...))` for parallel.
+DRILL: Implement `promiseAll(list)` without using `Promise.all`, and `retry(fn, times, delayMs)` that waits longer after each failure.
+DONE: Results keep the input order. An empty list resolves. `retry` throws the last error when all attempts fail.
+ANS:
+~~~
+const promiseAll = (list) => new Promise((resolve, reject) => {
+  const out = []; let left = list.length;
+  if (!left) return resolve(out);
+  list.forEach((p, i) => Promise.resolve(p).then(v => {
+    out[i] = v;
+    if (--left === 0) resolve(out);
+  }, reject));
+});
+async function retry(fn, times, delayMs) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) {
+      if (i >= times - 1) throw e;
+      await new Promise(r => setTimeout(r, delayMs * 2 ** i));
+    }
+  }
+}
+~~~
+AVOID: Do not write an empty `catch {}`. A hidden error today is a three-hour bug next week.
+
+# Arrays, objects and equality
+Primitives (numbers, strings, booleans) are copied by value. Objects and arrays are shared by reference: two variables can point to the same object.
+`===` on objects checks if they are the same object, not if they look the same. React depends on this, which is why you must create new objects instead of changing old ones.
+- `map` transforms, `filter` selects, `reduce` combines, `some`/`every` test.
+- `sort()` changes the original array and sorts as text by default. Pass a comparator.
+- Spread (`{...obj}`) is a shallow copy. Nested objects are still shared. `structuredClone(obj)` copies deeply.
+~~~
+[10, 9, 1].sort();                 // [1, 10, 9]  text order!
+[10, 9, 1].sort((a, b) => a - b);  // [1, 9, 10]
+
+const byCity = users.reduce((acc, u) => {
+  (acc[u.city] ??= []).push(u);
+  return acc;
+}, {});
+
+0 || 5   // 5   (|| replaces any falsy value)
+0 ?? 5   // 0   (?? replaces only null/undefined)
+~~~
+Q: Difference between `==` and `===`?
+A: `==` converts types before comparing, so `"1" == 1` is true. `===` does not convert. Use `===`; the one accepted exception is `x == null` to test null or undefined together.
+Q: When do you use Map instead of an object?
+A: When keys are not strings, when you add and delete often, or when you need `size` and guaranteed insertion order.
+DRILL: Write `myMap`, `myFilter`, `myReduce` as plain functions. Then write `flatten(arr)` for any depth and `groupBy(arr, fn)`.
+DONE: `myReduce` works with no initial value and throws on an empty array with no initial value.
+ANS:
+~~~
+function myReduce(arr, fn, ...init) {
+  let i = 0, acc;
+  if (init.length) acc = init[0];
+  else {
+    if (!arr.length) throw new TypeError("empty array, no initial value");
+    acc = arr[i++];
+  }
+  for (; i < arr.length; i++) acc = fn(acc, arr[i], i, arr);
+  return acc;
+}
+const myMap = (a, fn) => myReduce(a, (r, x, i) => (r.push(fn(x, i)), r), []);
+const myFilter = (a, fn) => myReduce(a, (r, x, i) => (fn(x, i) && r.push(x), r), []);
+const flatten = (a) => a.reduce((r, x) => r.concat(Array.isArray(x) ? flatten(x) : x), []);
+const groupBy = (a, fn) => a.reduce((r, x) => ((r[fn(x)] ??= []).push(x), r), {});
+~~~
+AVOID: Do not use `reduce` for everything to look clever. If a `for...of` loop reads better in the interview, use it.
+
+# TypeScript: types and narrowing
+TypeScript checks your code before it runs. The types disappear at runtime, so they never validate data coming from users or APIs.
+A union type means "one of these". Narrowing means proving to the compiler which one you have, using `typeof`, `in`, `===` or a shared tag field.
+- `any` turns checking off. `unknown` says "I don't know yet" and forces you to check first. Prefer `unknown`.
+- `interface` and `type` are mostly interchangeable. Use `type` for unions.
+- Turn on `strict` in every project.
+~~~
+type Result =
+  | { ok: true; data: string[] }
+  | { ok: false; error: string };
+
+function show(r: Result): string {
+  if (r.ok) return r.data.join(", ");  // data exists here
+  return r.error;                      // error exists here
+}
+
+type Role = "admin" | "teacher" | "student";
+function label(r: Role): string {
+  switch (r) {
+    case "admin": return "Admin";
+    case "teacher": return "Teacher";
+    case "student": return "Student";
+    default: { const never: never = r; return never; } // new role? compile error
+  }
+}
+~~~
+Q: Difference between `any` and `unknown`?
+A: You can do anything with `any` and TypeScript stays silent. With `unknown` you must narrow it before use, so mistakes are caught.
+Q: What is a discriminated union?
+A: A union whose members share a literal field, such as `ok` or `type`. Checking that field tells TypeScript exactly which member it is.
+DRILL: Model a payment that is `pending`, `paid` (with `paidAt` and `txnId`) or `failed` (with `reason`). Write `describe(p)` with an exhaustive switch and a type guard `isPaid(p)`.
+DONE: Reading `txnId` on a failed payment is a compile error. Adding a `refunded` state breaks the build until you handle it.
+ANS:
+~~~
+type Payment =
+  | { status: "pending" }
+  | { status: "paid"; paidAt: Date; txnId: string }
+  | { status: "failed"; reason: string };
+const isPaid = (p: Payment): p is Extract<Payment, { status: "paid" }> =>
+  p.status === "paid";
+function describe(p: Payment): string {
+  switch (p.status) {
+    case "pending": return "Waiting";
+    case "paid": return `Paid, ref ${p.txnId}`;
+    case "failed": return `Failed: ${p.reason}`;
+    default: { const x: never = p; return x; }
+  }
+}
+~~~
+AVOID: Do not silence an error with `as any` or `!`. Each one is a small lie you will have to defend in an interview.
+
+# TypeScript: generics and utility types
+A generic is a type that takes a parameter, like a function takes an argument. It keeps the link between what goes in and what comes out.
+`extends` in a generic is a limit: `<K extends keyof T>` means K must be one of T's keys.
+- `Partial<T>` makes all fields optional. `Pick<T, K>` keeps some. `Omit<T, K>` removes some.
+- `Record<K, V>` is an object with keys K and values V.
+- `ReturnType<typeof fn>` and `Awaited<T>` read types from existing code.
+~~~
+function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {
+  return items.map(i => i[key]);
+}
+pluck([{ id: 1, name: "A" }], "name"); // string[]
+// pluck([{ id: 1 }], "age");          // compile error
+
+interface User { id: number; email: string; password: string }
+type PublicUser = Omit<User, "password">;
+type UpdateUser = Partial<Pick<User, "email" | "password">>;
+~~~
+Q: Why use a generic instead of `any`?
+A: `any` throws the type away. A generic carries it through, so the caller still gets checking and autocomplete on the result.
+Q: What does `keyof` do?
+A: It produces a union of an object type's keys. For User above it is `"id" | "email" | "password"`.
+DRILL: Write a typed `apiFetch<T>(url, parse)` that returns a `Result<T>`, where `parse` turns `unknown` into `T`. Then write a generic in-memory `Repository<T extends { id: string }>` with create, find, update and remove.
+DONE: No `any` anywhere. `update` accepts only real fields and never allows `id` to change.
+ANS:
+~~~
+type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+async function apiFetch<T>(url: string, parse: (x: unknown) => T): Promise<Result<T>> {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return { ok: false, error: `HTTP ${r.status}` };
+    return { ok: true, data: parse(await r.json()) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Unknown" };
+  }
+}
+class Repository<T extends { id: string }> {
+  private m = new Map<string, T>();
+  create(x: T) { this.m.set(x.id, x); return x; }
+  find(id: string) { return this.m.get(id) ?? null; }
+  update(id: string, patch: Partial<Omit<T, "id">>) {
+    const old = this.m.get(id);
+    if (!old) return null;
+    const next = { ...old, ...patch };
+    this.m.set(id, next);
+    return next;
+  }
+  remove(id: string) { return this.m.delete(id); }
+}
+~~~
+AVOID: Do not go down the hole of conditional and mapped type puzzles. Freshers are asked generics and utility types, not type gymnastics.
+
+# Node.js: modules, process and streams
+Node is a JavaScript runtime with access to files, network and the operating system. Modern projects use ES modules (`import`); older ones use CommonJS (`require`).
+A stream handles data piece by piece. Reading a 2 GB file with `readFile` needs 2 GB of memory. A stream needs only a small buffer.
+Backpressure means the reader slows down when the writer cannot keep up. `pipeline` handles that and errors for you.
+- `process.env` holds configuration. Never commit secrets.
+- On `SIGTERM`, stop taking new requests, finish current ones, close the database, then exit.
+~~~
+import { createReadStream, createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
+
+await pipeline(
+  createReadStream("big.log"),
+  createGzip(),
+  createWriteStream("big.log.gz"),
+);
+
+const server = app.listen(process.env.PORT ?? 3000);
+process.on("SIGTERM", () => server.close(() => process.exit(0)));
+~~~
+Q: When do you use a stream instead of `readFile`?
+A: For large files, uploads, downloads and exports, or when you want to start sending output before all the input has arrived.
+Q: Difference between `require` and `import`?
+A: `require` loads at runtime and can be called anywhere. `import` is static, so tools can analyse it, and it supports top-level `await`.
+DRILL: Build a command line tool `stats.ts` that reads a CSV line by line and prints total rows, and the sum and average of a chosen numeric column. Use `node:readline`.
+DONE: It works on a file with a million rows without a memory jump. A missing file or wrong column gives a clear message and exit code 1.
+ANS:
+~~~
+import { createReadStream } from "node:fs";
+import { createInterface } from "node:readline";
+const [file, col] = process.argv.slice(2);
+if (!file || !col) { console.error("Usage: stats <file> <column>"); process.exit(1); }
+let idx = -1, n = 0, sum = 0;
+try {
+  for await (const line of createInterface({ input: createReadStream(file) })) {
+    const c = line.split(",");
+    if (idx < 0) {
+      idx = c.indexOf(col);
+      if (idx < 0) throw new Error(`No column ${col}`);
+      continue;
+    }
+    n++; sum += Number(c[idx]) || 0;
+  }
+  console.log({ rows: n, sum, avg: n ? sum / n : 0 });
+} catch (e) { console.error((e as Error).message); process.exit(1); }
+~~~
+AVOID: Do not use the `...Sync` file functions inside a server. They block every user while one file is read.
+
+# HTTP and REST API design
+HTTP is a request and a response. A request has a method, a path, headers and maybe a body. A response has a status code, headers and a body.
+REST names things with nouns and uses the method as the verb: `POST /orders`, not `/createOrder`.
+- GET reads. POST creates. PUT replaces. PATCH changes part. DELETE removes.
+- Idempotent means repeating the call leaves the same final state. GET, PUT and DELETE are. POST is not.
+- 200 ok, 201 created, 204 no body, 400 bad input, 401 not logged in, 403 not allowed, 404 not found, 409 conflict, 422 invalid data, 429 too many, 500 our bug.
+~~~
+GET    /students?class=10&page=2     200 list
+POST   /students                     201 + Location header
+GET    /students/42                  200 or 404
+PATCH  /students/42                  200
+DELETE /students/42                  204
+GET    /students/42/fees             200 nested resource
+
+// one error shape everywhere
+{ "error": { "code": "EMAIL_TAKEN", "message": "Email already registered" } }
+~~~
+Q: Difference between 401 and 403?
+A: 401 means we don't know who you are: log in. 403 means we know who you are, and you are not allowed.
+Q: Difference between PUT and PATCH?
+A: PUT sends the full new version and replaces the old one. PATCH sends only the fields to change.
+DRILL: Design on paper the full API for a school fee system: students, invoices, payments. Then build the students part with Node's plain `http` module, without Express.
+DONE: Every route has a method, path, body, success code and at least two error codes. You felt why Express exists.
+ANS:
+~~~
+import http from "node:http";
+const db = new Map(); let id = 0;
+const body = async (req) => {
+  let s = ""; for await (const c of req) s += c;
+  return JSON.parse(s || "{}");
+};
+const send = (res, code, data) => {
+  res.writeHead(code, { "content-type": "application/json" });
+  res.end(data === undefined ? undefined : JSON.stringify(data));
+};
+http.createServer(async (req, res) => {
+  const [, root, sid] = req.url.split("?")[0].split("/");
+  if (root !== "students") return send(res, 404, { error: "Not found" });
+  if (req.method === "GET" && !sid) return send(res, 200, [...db.values()]);
+  if (req.method === "GET") {
+    const s = db.get(+sid);
+    return s ? send(res, 200, s) : send(res, 404, { error: "No student" });
+  }
+  if (req.method === "POST") {
+    try {
+      const { name } = await body(req);
+      if (!name) return send(res, 400, { error: "name required" });
+      const s = { id: ++id, name }; db.set(id, s);
+      return send(res, 201, s);
+    } catch { return send(res, 400, { error: "Invalid JSON" }); }
+  }
+  if (req.method === "DELETE") { db.delete(+sid); return send(res, 204); }
+  send(res, 405, { error: "Method not allowed" });
+}).listen(3000);
+~~~
+AVOID: Do not return 200 with `{ success: false }`. Clients, logs and monitoring all depend on the status code being honest.
+
+# Express: middleware and errors
+Express is a list of functions. Each middleware receives `req`, `res` and `next`. It either sends a response or calls `next()` to pass control on. Order matters.
+An error handler is a middleware with four parameters. It must be registered last. Express 5 forwards rejected promises to it automatically; Express 4 does not.
+Split errors into two kinds: expected (bad input, not found), which get a clear message, and unexpected (bugs), which get logged and return a plain 500.
+~~~
+class AppError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+const app = express();
+app.use(express.json({ limit: "100kb" }));
+
+app.get("/users/:id", async (req, res) => {
+  const user = await repo.find(req.params.id);
+  if (!user) throw new AppError(404, "User not found");
+  res.json(user);
+});
+
+app.use((req, res) => res.status(404).json({ error: "Route not found" }));
+app.use((err, req, res, next) => {
+  if (err instanceof AppError) return res.status(err.status).json({ error: err.message });
+  console.error(err);
+  res.status(500).json({ error: "Something went wrong" });
+});
+~~~
+Q: What happens if a middleware neither responds nor calls `next()`?
+A: The request hangs until the client times out.
+Q: What is the difference between `app.use` and `app.get`?
+A: `app.use` runs for every method and for any path starting with its prefix. `app.get` runs only for GET on the exact route.
+DRILL: Build a notes API with Express and TypeScript: CRUD in memory, a request logger that prints method, path, status and time taken, and the central error handler above.
+DONE: Invalid JSON returns 400, not an HTML error page. A thrown bug never shows its stack trace to the client.
+ANS:
+~~~
+app.use((req, res, next) => {
+  const t = performance.now();
+  res.on("finish", () =>
+    console.log(req.method, req.originalUrl, res.statusCode,
+      (performance.now() - t).toFixed(1) + "ms"));
+  next();
+});
+// in the error handler, before the generic 500:
+if (err.type === "entity.parse.failed")
+  return res.status(400).json({ error: "Invalid JSON" });
+~~~
+AVOID: Do not repeat `try/catch` with `res.status(500)` in every route. One error handler, one place.
+
+# Validation and layered code
+Never trust input. TypeScript types vanish at runtime, so check every body, query and param with a schema library such as Zod.
+Split the backend into layers. Each one has a single job and knows only the layer below it.
+- Route/controller: read the request, call the service, send the response.
+- Service: business rules. No `req` or `res` here, so it is easy to test.
+- Repository: the only place with SQL.
+This is also the answer to "how do you structure a Node project?".
+~~~
+import { z } from "zod";
+const CreateStudent = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().email(),
+  classNo: z.coerce.number().int().min(1).max(12),
+});
+type CreateStudent = z.infer<typeof CreateStudent>;
+
+const validate = (schema) => (req, res, next) => {
+  const r = schema.safeParse(req.body);
+  if (!r.success) return res.status(422).json({ error: r.error.issues });
+  req.body = r.data;   // cleaned, extra fields removed
+  next();
+};
+router.post("/students", validate(CreateStudent), controller.create);
+~~~
+Q: If the frontend validates, why validate again on the backend?
+A: Anyone can call your API directly with curl. Frontend validation is for user comfort; backend validation is for safety.
+Q: Why separate the service from the controller?
+A: You can test business rules without HTTP, and reuse them from a queue job or a script.
+DRILL: Refactor yesterday's notes API into routes, service and repository. Add Zod validation and one rule: a user cannot have two notes with the same title (409).
+DONE: The service file does not import Express. You could replace the in-memory repository without touching the service.
+ANS:
+~~~
+export const makeNoteService = (repo) => ({
+  async create(userId, input) {
+    if (await repo.findByTitle(userId, input.title))
+      throw new AppError(409, "You already have a note with this title");
+    return repo.insert({ userId, ...input });
+  },
+});
+// composition, in one place:
+const service = makeNoteService(makeMemoryRepo());
+~~~
+AVOID: Do not copy a 15-folder "clean architecture" template. Three layers you can explain beat ten you cannot.
+
+# SQL: SELECT, filters and NULL
+SQL describes the result you want, not the steps. The database decides how to get it.
+The order you write is not the order it runs. It runs: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. So a column alias made in SELECT cannot be used in WHERE.
+NULL means unknown. Any comparison with NULL gives NULL, not true or false. Use `IS NULL`.
+~~~
+SELECT name, city
+FROM customers
+WHERE city IN ('Delhi', 'Patna')
+  AND email IS NOT NULL
+ORDER BY name
+LIMIT 10;
+
+-- the trap: this never returns a row
+SELECT * FROM customers WHERE email = NULL;
+
+-- replace NULL when showing it
+SELECT name, COALESCE(email, 'not given') FROM customers;
+~~~
+Q: Difference between WHERE and HAVING?
+A: WHERE filters rows before grouping. HAVING filters groups after aggregation, so it can use COUNT or SUM.
+Q: Why is `NOT IN (subquery)` dangerous?
+A: If the subquery returns a single NULL, the whole condition is never true and you get zero rows. Use `NOT EXISTS`.
+DRILL: Install PostgreSQL. Create the practice tables from the Guide tab by typing the CREATE TABLE statements yourself. Then write 10 SELECT queries of your own, each with a filter and an order.
+DONE: You used `psql` and know `\dt`, `\d customers` and `\q`. At least two queries deal with NULL.
+ANS:
+~~~
+psql -U postgres
+CREATE DATABASE practice;
+\c practice
+-- paste or type the schema, then
+\dt
+\d customers
+SELECT name FROM customers WHERE email IS NULL;
+~~~
+AVOID: Do not use the Supabase table editor or an ORM this month. You need the raw language in your fingers.
+
+# Database design: keys and normalisation
+Good design stores each fact once. If a customer's phone sits in 50 order rows, one update can leave 49 wrong copies.
+- 1NF: one value per cell, no lists in a column.
+- 2NF: every column depends on the whole key.
+- 3NF: no column depends on another non-key column.
+- Short version: "the key, the whole key, and nothing but the key".
+Relationships: one-to-many puts a foreign key on the many side. Many-to-many needs a join table.
+Let the database protect your data with constraints. Code has bugs; constraints do not forget.
+~~~
+CREATE TABLE enrolments (
+  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  course_id  INT NOT NULL REFERENCES courses(id),
+  joined_on  DATE NOT NULL DEFAULT CURRENT_DATE,
+  fee_paise  INT NOT NULL CHECK (fee_paise >= 0),
+  PRIMARY KEY (student_id, course_id)
+);
+~~~
+Q: Primary key or unique key?
+A: Both prevent duplicates. A table has one primary key and it cannot be NULL. It can have many unique constraints, and those allow NULLs.
+Q: When would you break normalisation on purpose?
+A: When reads are far more frequent than writes and joins are measured to be slow, or to record history. An order must keep the price at purchase time, even if the product price changes later.
+DRILL: Design the database for a coaching institute: students, teachers, batches, attendance, fees and payments. Draw it, then write every CREATE TABLE with constraints.
+DONE: A student cannot be marked twice for the same batch and date. Money is an integer or NUMERIC, never FLOAT. You can say why each foreign key is where it is.
+ANS:
+~~~
+CREATE TABLE students (id SERIAL PRIMARY KEY, name TEXT NOT NULL, phone TEXT UNIQUE NOT NULL);
+CREATE TABLE teachers (id SERIAL PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE batches (id SERIAL PRIMARY KEY, name TEXT NOT NULL,
+  teacher_id INT NOT NULL REFERENCES teachers(id));
+CREATE TABLE batch_students (batch_id INT REFERENCES batches(id),
+  student_id INT REFERENCES students(id), PRIMARY KEY (batch_id, student_id));
+CREATE TABLE attendance (batch_id INT, student_id INT, day DATE, present BOOLEAN NOT NULL,
+  PRIMARY KEY (batch_id, student_id, day),
+  FOREIGN KEY (batch_id, student_id) REFERENCES batch_students);
+CREATE TABLE fees (id SERIAL PRIMARY KEY, student_id INT NOT NULL REFERENCES students(id),
+  month DATE NOT NULL, amount_paise INT NOT NULL CHECK (amount_paise > 0),
+  UNIQUE (student_id, month));
+CREATE TABLE payments (id SERIAL PRIMARY KEY, fee_id INT NOT NULL REFERENCES fees(id),
+  amount_paise INT NOT NULL CHECK (amount_paise > 0), paid_at TIMESTAMPTZ DEFAULT now());
+~~~
+AVOID: Do not store money in FLOAT. `0.1 + 0.2` is not `0.3`, and an interviewer will ask.
+
+# SQL joins
+A join combines rows from two tables using a condition.
+- INNER JOIN: only rows that match on both sides.
+- LEFT JOIN: every row on the left, with NULLs where the right has no match.
+- FULL JOIN: everything from both. CROSS JOIN: every combination.
+- SELF JOIN: a table joined to itself, such as employee to manager.
+Two traps cause most mistakes. A filter on the right table in WHERE silently turns a LEFT JOIN into an INNER JOIN. And joining two "many" tables multiplies rows, so your SUM becomes too big.
+~~~
+-- customers and their orders, including customers with none
+SELECT c.name, COUNT(o.id) AS orders
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
+GROUP BY c.id, c.name;
+-- the status filter is in ON, so customers with 0 orders stay
+
+-- customers who never ordered
+SELECT c.name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL;
+~~~
+Q: Why `COUNT(o.id)` and not `COUNT(*)`?
+A: For a customer with no orders the LEFT JOIN still makes one row of NULLs. `COUNT(*)` counts it as 1. `COUNT(o.id)` skips NULL and gives 0.
+Q: Difference between ON and WHERE in a LEFT JOIN?
+A: ON decides what counts as a match. WHERE filters the final rows. Filtering the right table in WHERE removes the unmatched rows.
+DRILL: On the practice database, write: every order with customer name, every employee with manager name, products never sold, and total items per customer including zero.
+DONE: You predicted the number of rows before running each query.
+ANS:
+~~~
+SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id;
+SELECT e.name, m.name AS manager FROM employees e LEFT JOIN employees m ON m.id = e.manager_id;
+SELECT p.name FROM products p LEFT JOIN order_items i ON i.product_id = p.id WHERE i.order_id IS NULL;
+SELECT c.name, COALESCE(SUM(i.qty), 0) AS items
+FROM customers c LEFT JOIN orders o ON o.customer_id = c.id
+LEFT JOIN order_items i ON i.order_id = o.id GROUP BY c.id, c.name;
+~~~
+AVOID: Do not fix a wrong total by adding DISTINCT. Find the join that is multiplying rows.
+
+# GROUP BY and aggregates
+GROUP BY turns many rows into one row per group. Every column in SELECT must either be in GROUP BY or inside an aggregate such as COUNT, SUM, AVG, MIN or MAX.
+Aggregates ignore NULL, except `COUNT(*)`, which counts rows.
+Conditional aggregation is the trick that solves half of all reporting questions: put a CASE inside SUM or COUNT.
+~~~
+SELECT customer_id,
+       COUNT(*) AS total,
+       SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid,
+       SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
+FROM orders
+WHERE order_date >= '2026-01-01'   -- filter rows first
+GROUP BY customer_id
+HAVING COUNT(*) >= 2               -- then filter groups
+ORDER BY total DESC;
+
+-- PostgreSQL also has: COUNT(*) FILTER (WHERE status = 'paid')
+~~~
+Q: `COUNT(*)` vs `COUNT(col)` vs `COUNT(DISTINCT col)`?
+A: All rows, then rows where col is not NULL, then the number of different non-NULL values.
+Q: Can you use an alias from SELECT in HAVING?
+A: Not in standard SQL or PostgreSQL, because HAVING runs before SELECT. MySQL allows it. Repeat the expression or use a CTE.
+DRILL: Write queries for a school dashboard on your coaching database: attendance percentage per student, fees due per batch, and students below 75% attendance.
+DONE: Attendance percent has decimals (watch integer division). Students with no attendance rows are handled on purpose.
+ANS:
+~~~
+SELECT s.name,
+  ROUND(100.0 * SUM(CASE WHEN a.present THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct
+FROM students s JOIN attendance a ON a.student_id = s.id
+GROUP BY s.id, s.name
+HAVING 100.0 * SUM(CASE WHEN a.present THEN 1 ELSE 0 END) / COUNT(*) < 75;
+~~~
+AVOID: Do not forget integer division. In PostgreSQL `3 / 4` is `0`. Multiply by `100.0` or cast first.
+
+# PostgreSQL from Node
+Use the `pg` library with a Pool. Opening a connection is slow, so the pool keeps some open and shares them between requests.
+Never build SQL by joining strings with user input. Use placeholders (`$1`, `$2`). The database then treats input as data, never as commands. This is how you stop SQL injection.
+Change your schema with migration files that are committed to Git, so every machine has the same database.
+~~~
+import { Pool } from "pg";
+export const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
+
+// WRONG: email = "' OR '1'='1" returns everyone
+await pool.query(`SELECT * FROM users WHERE email = '${email}'`);
+
+// RIGHT
+const { rows } = await pool.query(
+  "SELECT id, name FROM users WHERE email = $1", [email]);
+
+try {
+  await pool.query("INSERT INTO users(email) VALUES ($1)", [email]);
+} catch (e) {
+  if (e.code === "23505") throw new AppError(409, "Email already registered");
+  throw e;
+}
+~~~
+Q: Why connection pooling?
+A: Each new connection costs a handshake and server memory. A pool reuses a few connections and also limits how many you open.
+Q: Why catch the unique violation instead of checking first?
+A: Two requests can both check, both find nothing, and both insert. Only the database constraint closes that gap.
+DRILL: Replace the in-memory repository of your notes API with PostgreSQL. Write `001_init.sql` and a small script that runs it.
+DONE: Restarting the server keeps the data. Sending `' OR 1=1 --` as a title just saves that text.
+ANS:
+~~~
+export const makePgRepo = (pool) => ({
+  async insert({ userId, title, body }) {
+    const { rows } = await pool.query(
+      `INSERT INTO notes(user_id, title, body) VALUES ($1,$2,$3) RETURNING *`,
+      [userId, title, body]);
+    return rows[0];
+  },
+  async findByTitle(userId, title) {
+    const { rows } = await pool.query(
+      "SELECT * FROM notes WHERE user_id = $1 AND title = $2", [userId, title]);
+    return rows[0] ?? null;
+  },
+});
+~~~
+AVOID: Do not `SELECT *` in an API that has a password column. Name the columns you want to send.
+
+# Login: password hashing and sessions
+Never store a password. Store a hash: a one-way result that cannot be turned back. Use a slow algorithm made for passwords, such as bcrypt or argon2.
+A salt is random data added to each password, so two people with the same password have different hashes. Bcrypt stores the salt inside the hash.
+A session stores login state on the server. The browser holds only a random id in a cookie. Logging out deletes the session, so it ends immediately.
+~~~
+import bcrypt from "bcrypt";
+const hash = await bcrypt.hash(password, 12);
+
+const user = await repo.findByEmail(email);
+const ok = user && await bcrypt.compare(password, user.password_hash);
+if (!ok) throw new AppError(401, "Invalid email or password"); // same text for both
+
+res.cookie("sid", sessionId, {
+  httpOnly: true,      // JavaScript cannot read it
+  secure: true,        // HTTPS only
+  sameSite: "lax",     // helps against CSRF
+  maxAge: 7 * 864e5,
+});
+~~~
+Q: Hashing vs encryption?
+A: Encryption can be reversed with a key. Hashing cannot be reversed. Passwords are hashed because nobody, including you, should be able to read them.
+Q: Why not use SHA-256 for passwords?
+A: It is built to be fast, so an attacker can try billions of guesses per second. Bcrypt is deliberately slow and its cost can be raised.
+DRILL: Add signup, login, logout and `GET /me` with sessions stored in a PostgreSQL table. Write a `requireAuth` middleware.
+DONE: Wrong email and wrong password give the same message. The hash never appears in any response. Logout makes the old cookie useless.
+ANS:
+~~~
+const requireAuth = async (req, res, next) => {
+  const sid = req.cookies.sid;           // cookie-parser
+  if (!sid) throw new AppError(401, "Please log in");
+  const { rows } = await pool.query(
+    `SELECT u.id, u.name FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.id = $1 AND s.expires_at > now()`, [sid]);
+  if (!rows[0]) throw new AppError(401, "Session expired");
+  req.user = rows[0];
+  next();
+};
+// on login: const sid = crypto.randomBytes(32).toString("hex");
+~~~
+AVOID: Do not say "this email does not exist". It tells an attacker which emails are registered.
+
+# JWT, refresh tokens and authorisation
+A JWT is a signed text with three parts: header, payload, signature. The server can verify it without a database lookup. It is signed, not encrypted: anyone can read the payload.
+The weakness is that you cannot easily cancel a JWT before it expires. So keep access tokens short (about 15 minutes) and use a longer refresh token, stored in the database, to get new ones.
+Authentication is who you are. Authorisation is what you may do. Check both on every request.
+~~~
+const access = jwt.sign({ sub: user.id, role: user.role },
+  process.env.JWT_SECRET, { expiresIn: "15m" });
+
+const auth = (req, res, next) => {
+  const token = req.headers.authorization?.split(" ")[1];
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    next();
+  } catch { next(new AppError(401, "Invalid or expired token")); }
+};
+const allow = (...roles) => (req, res, next) =>
+  roles.includes(req.user.role) ? next() : next(new AppError(403, "Not allowed"));
+
+// ownership check: the bug most beginners miss
+"SELECT * FROM notes WHERE id = $1 AND user_id = $2"
+~~~
+Q: Session or JWT: which do you choose?
+A: For a normal website, sessions in an httpOnly cookie: simple and easy to revoke. JWT suits many separate services or mobile clients that must verify without a shared store.
+Q: Where do you store tokens in the browser?
+A: An httpOnly, secure cookie. localStorage can be read by any script, so one XSS bug leaks the token.
+DRILL: Build a JWT version of auth on a branch: access token, rotating refresh token, roles `admin` and `user`, and ownership checks on notes.
+DONE: User A gets 404 for user B's note. A used refresh token cannot be used again.
+ANS:
+~~~
+async function refresh(old) {
+  const h = sha256(old);
+  const { rows } = await pool.query(
+    `DELETE FROM refresh_tokens WHERE token_hash = $1 AND expires_at > now()
+     RETURNING user_id`, [h]);        // one use only
+  if (!rows[0]) throw new AppError(401, "Log in again");
+  const next = crypto.randomBytes(32).toString("hex");
+  await pool.query(`INSERT INTO refresh_tokens(token_hash, user_id, expires_at)
+    VALUES ($1, $2, now() + interval '30 days')`, [sha256(next), rows[0].user_id]);
+  return { access: signAccess(rows[0].user_id), refresh: next };
+}
+~~~
+AVOID: Do not put private data in a JWT payload. Paste any token into a decoder and you will see it in plain text.
+
+# Subqueries and CTEs
+A subquery is a query inside another. A CTE (`WITH name AS (...)`) is a named subquery that you can read from top to bottom. Use CTEs to break a hard question into small steps.
+- A scalar subquery returns one value, such as an average.
+- A correlated subquery uses a column from the outer query, so logically it runs once per outer row.
+- `EXISTS` stops at the first match and is safe with NULL.
+- A recursive CTE walks trees: categories, managers, comment threads.
+~~~
+WITH totals AS (
+  SELECT customer_id, SUM(amount) AS spent
+  FROM orders WHERE status = 'paid'
+  GROUP BY customer_id
+)
+SELECT c.name, t.spent
+FROM totals t JOIN customers c ON c.id = t.customer_id
+WHERE t.spent > (SELECT AVG(spent) FROM totals);
+
+WITH RECURSIVE chain AS (
+  SELECT id, name, manager_id, 1 AS level FROM employees WHERE manager_id IS NULL
+  UNION ALL
+  SELECT e.id, e.name, e.manager_id, c.level + 1
+  FROM employees e JOIN chain c ON e.manager_id = c.id
+)
+SELECT * FROM chain ORDER BY level;
+~~~
+Q: CTE or subquery?
+A: Usually the same speed in modern PostgreSQL, which can inline a CTE used once. Choose the CTE for readability or when you use the result twice.
+Q: EXISTS or IN?
+A: Both work for a match test and often get the same plan. For the negative form use NOT EXISTS, because NOT IN breaks when a NULL is present.
+DRILL: Write "customers who bought every product in category X" and "employees earning more than their department average", each in two different ways.
+DONE: You can say out loud what each CTE step returns before running it.
+ANS:
+~~~
+-- bought every product in 'Books': no product exists that they did not buy
+SELECT c.name FROM customers c
+WHERE NOT EXISTS (
+  SELECT 1 FROM products p WHERE p.category = 'Books' AND NOT EXISTS (
+    SELECT 1 FROM orders o JOIN order_items i ON i.order_id = o.id
+    WHERE o.customer_id = c.id AND i.product_id = p.id));
+
+SELECT e.name FROM employees e
+JOIN (SELECT dept_id, AVG(salary) a FROM employees GROUP BY dept_id) d
+  ON d.dept_id = e.dept_id WHERE e.salary > d.a;
+~~~
+AVOID: Do not write one giant nested query in an interview. Say "I'll do this in steps" and use CTEs.
+
+# Window functions
+A window function computes across related rows but keeps every row. GROUP BY collapses them; a window does not.
+`OVER (PARTITION BY x ORDER BY y)` means: split into groups by x, order each by y, then calculate.
+- `ROW_NUMBER`: 1, 2, 3, 4. Always unique.
+- `RANK`: 1, 2, 2, 4. Ties share, then a gap.
+- `DENSE_RANK`: 1, 2, 2, 3. Ties share, no gap.
+- `LAG` / `LEAD`: value from the previous / next row.
+- `SUM(...) OVER (ORDER BY ...)`: running total.
+You cannot use a window function in WHERE. Wrap it in a CTE first.
+~~~
+-- top 2 salaries in each department
+WITH r AS (
+  SELECT name, dept_id, salary,
+         DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rk
+  FROM employees
+)
+SELECT * FROM r WHERE rk <= 2;
+
+SELECT order_date, amount,
+       SUM(amount) OVER (ORDER BY order_date, id) AS running,
+       amount - LAG(amount) OVER (ORDER BY order_date, id) AS change
+FROM orders;
+~~~
+Q: How do you find the second highest salary?
+A: First ask how ties should count. For the second distinct value, use DENSE_RANK and keep rank 2. `LIMIT 1 OFFSET 1` is wrong if two people share the top salary.
+Q: How do you delete duplicates but keep one?
+A: Number the rows with ROW_NUMBER partitioned by the duplicate columns, then delete rows where the number is above 1.
+DRILL: On the practice data, write from memory: top N per group, running total, month over month change, and removing duplicates.
+DONE: All four in under 25 minutes with no notes.
+ANS:
+~~~
+WITH m AS (
+  SELECT date_trunc('month', order_date) AS mon, SUM(amount) AS rev
+  FROM orders WHERE status = 'paid' GROUP BY 1)
+SELECT mon, rev, rev - LAG(rev) OVER (ORDER BY mon) AS change FROM m;
+
+DELETE FROM customers WHERE id IN (
+  SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY id) rn
+                  FROM customers WHERE email IS NOT NULL) x WHERE rn > 1);
+~~~
+AVOID: Do not skip this topic because it looks advanced. It is the most repeated part of SQL interviews.
+
+# Transactions and isolation
+A transaction groups steps so that all happen or none do. Money transfer is the classic case: if the debit works and the credit fails, both must be undone.
+ACID: Atomic (all or nothing), Consistent (rules hold), Isolated (parallel transactions do not see each other's half-done work), Durable (saved after commit).
+PostgreSQL's default isolation is Read Committed. The bug to know is the lost update: two requests read a balance of 100, both subtract, one change disappears.
+~~~
+const client = await pool.connect();
+try {
+  await client.query("BEGIN");
+  const { rows } = await client.query(
+    "SELECT stock FROM products WHERE id = $1 FOR UPDATE", [id]); // lock the row
+  if (rows[0].stock < qty) throw new AppError(409, "Out of stock");
+  await client.query("UPDATE products SET stock = stock - $1 WHERE id = $2", [qty, id]);
+  await client.query("INSERT INTO orders ...");
+  await client.query("COMMIT");
+} catch (e) {
+  await client.query("ROLLBACK");
+  throw e;
+} finally { client.release(); }
+~~~
+Q: How do you stop two people buying the last item?
+A: Lock the row with `SELECT ... FOR UPDATE`, or do one atomic statement: `UPDATE products SET stock = stock - 1 WHERE id = $1 AND stock > 0` and check that a row changed.
+Q: What is a deadlock?
+A: Two transactions each hold a lock the other needs. PostgreSQL detects it and cancels one. Prevent it by always locking rows in the same order, and retry when it happens.
+DRILL: Build `POST /transfer` between two accounts. Then write a script that sends 50 parallel transfers and check that the total money never changes.
+DONE: The total is exact after the test. Remove the lock, run it again and see it break.
+ANS:
+~~~
+await client.query("BEGIN");
+// lock both rows in a fixed order so two opposite transfers cannot deadlock
+await client.query("SELECT id FROM accounts WHERE id = ANY($1) ORDER BY id FOR UPDATE", [[from, to]]);
+const r = await client.query(
+  "UPDATE accounts SET balance = balance - $1 WHERE id = $2 AND balance >= $1", [amt, from]);
+if (r.rowCount === 0) throw new AppError(409, "Not enough balance");
+await client.query("UPDATE accounts SET balance = balance + $1 WHERE id = $2", [amt, to]);
+await client.query("COMMIT");
+~~~
+AVOID: Do not run transaction steps with `pool.query`. Each call may use a different connection, so your BEGIN protects nothing.
+
+# Indexes
+An index is a sorted side structure, like the index of a book. Without it the database reads every row (a sequential scan). With a B-tree index it jumps to the right place.
+Indexes are not free: every insert and update must also update them, and they take space.
+- Index the columns you filter, join and sort by.
+- PostgreSQL indexes primary keys and unique columns for you, but not foreign keys.
+- In a composite index `(a, b)`, order matters. It serves `a`, and `a` with `b`, but not `b` alone.
+- Put columns tested with `=` first, then the one used for a range or sort.
+~~~
+CREATE INDEX idx_orders_cust_date ON orders (customer_id, order_date DESC);
+-- serves: WHERE customer_id = 5 ORDER BY order_date DESC LIMIT 20
+
+CREATE INDEX idx_pending ON orders (created_at) WHERE status = 'pending'; -- partial
+
+-- index not used: function on the column
+WHERE LOWER(email) = 'a@b.com'
+CREATE INDEX idx_email_lower ON customers (LOWER(email)); -- fix
+~~~
+Q: Why not index every column?
+A: Each index slows writes and uses memory. The planner also ignores an index when a query returns a large part of the table, because reading it all is cheaper.
+Q: Why does `LIKE '%phone%'` not use a B-tree index?
+A: The index is sorted from the first letter. With a wildcard at the start there is no place to jump to. Use a trigram index or full-text search.
+DRILL: Make a separate `big_orders` table and insert 500,000 rows with `generate_series`. Time three queries, add the right index for each, and time them again. Write down before and after.
+DONE: You have a table of real numbers from your own machine to quote in interviews.
+ANS:
+~~~
+CREATE TABLE big_orders (id SERIAL PRIMARY KEY, customer_id INT,
+  order_date DATE, amount INT, status TEXT);
+INSERT INTO big_orders (customer_id, order_date, amount, status)
+SELECT (random() * 9999)::int + 1, current_date - (random() * 365)::int,
+       (random() * 5000)::int, (ARRAY['paid','pending','cancelled'])[(random() * 2)::int + 1]
+FROM generate_series(1, 500000);
+\timing on
+SELECT * FROM big_orders WHERE customer_id = 77 ORDER BY order_date DESC LIMIT 20;
+CREATE INDEX ON big_orders (customer_id, order_date DESC);
+-- run it again
+~~~
+AVOID: Do not claim "I improved performance by 80%" on your resume unless you measured it. Today you get a true number.
+
+# Reading EXPLAIN
+`EXPLAIN` shows the plan. `EXPLAIN ANALYZE` runs the query and shows real times. Read it from the most indented line outward.
+- Seq Scan: reads the whole table. Fine for small tables, bad for a few rows from a large one.
+- Index Scan: jumps using the index. Index Only Scan: never touches the table.
+- Nested Loop: good for few rows. Hash Join: good for large sets.
+- Compare estimated rows with actual rows. A big difference means old statistics: run `ANALYZE`.
+~~~
+EXPLAIN ANALYZE
+SELECT * FROM orders WHERE customer_id = 77;
+
+Seq Scan on orders  (cost=0.00..9500 rows=50) (actual time=0.2..48.1 rows=52 loops=1)
+  Filter: (customer_id = 77)
+  Rows Removed by Filter: 499948     <- the smell: read 500k to keep 52
+
+-- after the index
+Index Scan using idx_orders_cust on orders (actual time=0.03..0.11 rows=52 loops=1)
+~~~
+Q: A query is slow in production. What do you do?
+A: Find it in the slow query log, run EXPLAIN ANALYZE, look for a large scan or wrong estimates, add an index or rewrite, then measure again. Do not guess.
+Q: Why might PostgreSQL ignore your index?
+A: The table is small, the query returns many rows, statistics are old, or the condition wraps the column in a function.
+DRILL: Take three queries from yesterday. Save their EXPLAIN ANALYZE output before and after indexing, and write two sentences explaining each.
+DONE: You can point to the exact line that was slow.
+ANS:
+~~~
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT customer_id, SUM(amount)
+FROM big_orders
+WHERE order_date >= current_date - 7
+GROUP BY customer_id;
+-- expected fix: CREATE INDEX ON big_orders (order_date);
+~~~
+AVOID: Do not run EXPLAIN ANALYZE on a DELETE or UPDATE casually. It really executes it. Wrap it in BEGIN and ROLLBACK.

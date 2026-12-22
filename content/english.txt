@@ -1,0 +1,670 @@
+# Your starting recording
+Today you measure, you don't improve. Speak for 2 minutes without stopping and save the recording. On day 50 and day 100 you will repeat it and hear the change.
+x Myself Abdus. | I'm Abdus.
+x I am having two brothers. | I have two brothers.
+x I passed out in 2025. | I graduated in 2025.
+S: Hi, I'm a software developer. I live in Delhi, but I studied in Jaipur. I build websites and web apps for small businesses. I enjoy solving problems, and I like seeing people use what I make. Right now, I'm looking for my first full-time job, and I'm working on my skills every day.
+T: Introduce yourself. Who are you, where do you live, and what do you do?
+C: Fix it: "Myself Riya and I am from Bihar." | "I'm Riya, and I'm from Bihar."
+R: own
+# Present simple: things that are usually true
+Use the plain verb for habits and facts. With he, she and it, add -s. Leaving out this small -s is a very common mistake.
+x He work in Noida. | He works in Noida.
+x She don't like tea. | She doesn't like tea.
+x I am waking up at 7 daily. | I wake up at 7 every day.
+S: I wake up at seven. I make tea and check my plan for the day. Then I study for two hours. My brother works in an office, so he leaves early. He takes the metro, and it usually takes forty minutes. In the evening, I work on client projects and call my family.
+T: Describe a normal day in your life, then a normal day of someone in your family.
+C: "My father ___ (go) to the market every morning." | goes
+# V and W are two different sounds
+For V, your top teeth touch your bottom lip and you feel a buzz: very, video, develop. For W, your lips make a small circle and the teeth touch nothing: we, work, website. Hindi has one letter for both, so train your mouth.
++ very well, we value work, web developer, seven windows, every week
+S: We work on the web. Every week, we develop a new version of the website. We have seven servers and twelve workers. When something goes wrong, we review the video and the logs. It's very valuable work, and we want everyone to do it well.
+T: Describe a website you have built. Use these words: web, develop, work, version, view.
+C: Which one needs teeth on the lip: "vest" or "west"? | Vest.
+# Present continuous: happening now
+Use am/is/are + -ing for now or for this period of your life. Do not use it with states like know, want, understand, have (own), like and need.
+x I am knowing React. | I know React.
+x I am not understanding. | I don't understand.
+x What you are doing? | What are you doing?
+S: I'm working on a school project at the moment. I'm building the backend, and I'm learning PostgreSQL at the same time. I don't know everything yet, but I understand the basics. This month I'm also applying for jobs, so I'm not taking new clients.
+T: What are you working on these days? What are you learning?
+C: Fix it: "I am wanting to change my job." | "I want to change my job."
+# Week 1: the Sunday talk
+You give one talk three times: 4 minutes, then 3, then 2. Say the same ideas each time, only faster. On Sundays, choose a personal topic, use no notes and get a full correction after round one.
++ First of all, ... After that, ... In the end, ...
+S: This week I learned about closures and the event loop. First of all, I read the lesson. After that, I wrote the code without any help. It was difficult, and I got stuck twice. In the end, I understood it because I explained it out loud.
+T: What did you learn this week, what was hard, and what will you do next week?
+C: Name one sentence you fixed between the rounds. | Write it in today's notes. That is your best lesson of the week.
+# A, an, the
+Use a/an when you mention something for the first time or mean any one. Use the when both of you know which one. Use an before a vowel sound: an app, an hour, but a user, a university.
+x I am developer. | I'm a developer.
+x I found bug in code. | I found a bug in the code.
+x He is an university student. | He is a university student.
+S: I found a bug yesterday. The bug was in the login page. A user typed an email with a space, and the app showed an error. I wrote a small function to clean the email. The fix took an hour, but the search took a whole day.
+T: Tell the story of one bug you fixed. Use "a" the first time and "the" after that.
+C: "She sent me ___ email. ___ email was about the project." | an, The
+# Past simple: finished actions
+For a finished time (yesterday, last week, in 2025), use the past form. After did and didn't, go back to the plain verb.
+x I didn't went. | I didn't go.
+x Yesterday I have met a client. | Yesterday I met a client.
+x Did you completed it? | Did you complete it?
+S: Last week, I met a new client. He owned a small hotel and wanted a website. I asked him many questions and wrote everything down. He didn't know what he needed, so I showed him three examples. He liked the second one, and we agreed on a price.
+T: Tell me about something you did last week, from beginning to end.
+C: Fix it: "I didn't saw your message." | "I didn't see your message."
+# Clear beginnings: school, not ischool
+Words that start with sp, st, sk need no vowel before them. Start with a long "ssss" and slide into the next sound: ssss-tart, ssss-peak.
++ start, study, state, speak, special, skill, school, server status, stack
+S: I started my studies in a small school. My favourite skill was problem solving. Now I study every day, and I speak English for twenty minutes. I use a simple stack. I start the server, check the status, and store the data. Small steps make strong skills.
+T: Describe your school or college days. Slow down on every word that starts with "s".
+C: Say it five times: "Start the server and check the status." | No extra vowel before start or status.
+# Present perfect: past with a link to now
+Use have/has + past participle for experience and for things that matter now, with no finished time. If you say when, use past simple.
+x I have completed it yesterday. | I completed it yesterday.
+x I am working here since two years. | I have been working here for two years.
+x Did you ever used Docker? | Have you ever used Docker?
+S: I've built several websites, and I've worked with different kinds of clients. I've used React for two years. I haven't worked in a big team yet, but I've learned to plan my own work. I finished my last project in November, and since then I've been studying backend development.
+T: What have you done in your career so far? What haven't you done yet?
+C: since or for: "I've lived here ___ March" and "___ six months" | since March, for six months
+# Asking questions correctly
+In a direct question, the helping verb comes before the person: What do you want? In a polite, indirect question, it goes back: Could you tell me what you want?
+x What you want? | What do you want?
+x Why you left the job? | Why did you leave the job?
+x Can you tell me where is the office? | Can you tell me where the office is?
+S: Before I start, can I ask a few questions? What does your business do? Who are your customers? How do they find you now? Could you tell me what your budget is? And when do you need the website? Thank you. That helps me understand what you really need.
+T: Pretend I'm a new client. Ask me eight questions about my project.
+C: Fix it: "How much time it will take?" | "How much time will it take?"
+R: own
+# Future: will, going to, or -ing
+Will is for a decision made now or a promise. Going to is for a plan you already have. The -ing form is for a fixed arrangement.
+x I will be doing it tomorrow only. | I'll do it tomorrow.
+x I am going to help you, wait. | Wait, I'll help you.
++ I'm going to ..., I'll get back to you, I'm meeting him on Friday
+S: I'm going to finish the backend this month. On Saturday, I'm meeting a friend who works at a startup. He's going to look at my resume. If he finds problems, I'll fix them the same day. After that, I'll start applying. It's going to be a busy month.
+T: What are you going to do in the next three months? What have you already arranged?
+C: The phone rings. "I ___ get it!" (will / am going to) | I'll get it. You decided just now.
+# Week 2: the Sunday talk
+Same method as every Sunday. This time, listen to round one and count how often you say "basically", "actually" or "like".
++ The main reason is ..., What I liked most was ..., The hardest part was ...
+S: I decided to become a developer because I like building things. The main reason is that I can see the result of my work quickly. What I liked most was my first website. It was simple, but a real person used it. The hardest part was learning alone, without a teacher.
+T: Why did you choose software development?
+C: How many filler words did you count? | Write the number. Try to halve it next Sunday.
+# Indian English that confuses others
+These are normal in India, but people abroad may not understand them. Know the international version, especially for remote jobs.
+x Please do the needful. | Please take care of this.
+x I will revert back. | I'll get back to you.
+x Kindly prepone the meeting. | Could we move the meeting earlier?
+x I have a doubt. | I have a question.
+S: Hi Priya, thanks for your message. I have one question about the design. Could we move our call earlier, to eleven? I'll send you the new version before that. If you find any problem, please let me know, and I'll get back to you the same day.
+T: Leave a voice message for a client: ask one question, move a meeting, and promise a reply.
+C: Say it internationally: "He is out of station." | "He's out of town."
+R: own
+# Prepositions of time
+At for a clock time, on for a day or date, in for a month, year or part of the day. No preposition before next, last, this or every.
+x I will call you on next Monday. | I'll call you next Monday.
+x The meeting is on 3 pm. | The meeting is at 3 pm.
+x I was born in 5th May. | I was born on 5th May.
+S: The project starts on Monday. We have a call at ten in the morning, and we review the work on Fridays. The first version goes live in February. I usually study at night, but on weekends I study in the morning. Next week, I'm free on Tuesday at four.
+T: Explain your weekly timetable, with days and times.
+C: "The interview is ___ Tuesday ___ 11 ___ the morning." | on, at, in
+# TH without D or T
+Put the tip of your tongue lightly between your teeth and push air. Soft: think, three, thanks. With voice: this, that, the, other.
++ I think so, thirty-three things, this and that, thanks for everything
+S: I think there are three things that matter. The first thing is health. The second is the people around you. The third is the work that you do every day. I thought about this for a month. None of these is worth losing for the others.
+T: Name the three things that matter most to you and why.
+C: Say it slowly: "They thought about these three things." | The tongue should touch your teeth five times: they, thought, these, three, things.
+# Prepositions you must learn with the verb
+Some verbs take a fixed preposition, and some take none. Learn them as one piece.
+x We discussed about the plan. | We discussed the plan.
+x I explained him the problem. | I explained the problem to him.
+x He is married with a doctor. | He is married to a doctor.
++ depend on, listen to, apply for, good at, interested in, wait for
+S: Yesterday we discussed the new feature. I explained the problem to the team, and they listened to my idea. The final decision depends on the client. I'm good at frontend work, but I'm more interested in the backend. So I asked for a backend task, and I'm waiting for an answer.
+T: What are you good at? What are you interested in? What does your success depend on?
+C: "I applied ___ the job and I'm waiting ___ their reply." | for, for
+# Speaking when you don't know a word
+Fluent people also forget words. The difference is that they go around the gap and don't stop. Describe the thing: what it does, what it looks like, what it is similar to.
++ It's a thing that ..., It's a kind of ..., It's similar to ..., What do you call it?
+S: I forget words too. When it happens, I don't stop. I say, it's a thing that you use to open bottles. Or, it's a kind of small bag for money. People understand me immediately, and sometimes they tell me the word. The conversation continues, and that's what matters.
+T: Describe five objects in your room without saying their names.
+C: Describe a "pressure cooker" without the name. | "It's a closed pot that cooks food very fast with steam."
+# Countable and uncountable
+Some words have no plural: information, advice, work, feedback, software, equipment, furniture, homework, news.
+x I need some informations. | I need some information.
+x He gave me good advices. | He gave me good advice.
+x I have many works today. | I have a lot of work today.
+S: I got some useful feedback on my resume. A senior gave me two pieces of advice. He said I had too much information and not enough results. So I removed a lot of text. Now there's less detail, but there are more numbers. It took a lot of work, but it looks better.
+T: What is the best advice you have ever received? Who gave it to you?
+C: much or many: "How ___ work" and "how ___ tasks" | much work, many tasks
+# Week 3: the Sunday talk
+In round three, speak in short sentences. Short sentences sound more confident than long broken ones.
++ I grew up in ..., People there ..., If you visit, you should ...
+S: Let me tell you about my home town. It's a small place, and everybody knows everybody. In the morning, the market is full of people. The food is simple and very good. If you visit in winter, you should come for a wedding. You'll eat too much, and nobody will let you leave.
+T: Tell a foreigner about your home town or your state. What should they see and eat?
+C: Which round felt easiest? | Usually the third. That is fluency growing.
+# Word stress
+English words have one strong part. Say the strong part longer and louder, and the rest quickly. Wrong stress is harder to understand than an accent.
++ de-VEL-op-er, DA-ta-base, com-PO-nent, in-TER-pret, PRO-ject (the thing), pro-JECT (to show)
+S: I'm a developer. I develop components, and I design the database. My manager organises the project, and I communicate with the customer. We compare different methods and choose the most efficient one. Good communication is as important as good technology.
+T: Explain what a developer does to someone who has never used a computer.
+C: Where is the stress in "developer"? | On VEL: de-VEL-op-er.
+# Linking your ideas
+Without linking words, speech sounds like a list. Use one simple link per sentence: so, because, but, although, that's why.
+x Because I was ill so I didn't come. | I was ill, so I didn't come.
+x Although it was late but we continued. | Although it was late, we continued.
+S: I wanted to use a new database, but the team knew PostgreSQL well. Although the new one was faster, nobody could fix it at night. That's why we stayed with PostgreSQL. It was a good decision, because we had a problem the next month and solved it in ten minutes.
+T: Explain a decision you made. What were the options, and why did you choose one?
+C: Fix it: "Although he is young but he is wise." | "Although he is young, he is wise."
+# Agreeing and disagreeing politely
+Direct "you are wrong" closes people. Agree with a part first, then add your view.
++ That's a good point, but ..., I see it a little differently, I'm not sure about that, Exactly!
+S: That's a good point, and I agree that speed is important. But I see it a little differently. If we launch with bugs, people will leave and won't come back. I'd rather launch one week later with fewer problems. What do you think? Could we remove one feature instead?
+T: I say: "AI will replace all developers in two years." Agree with one part, then disagree.
+C: Make it polite: "No, that is wrong." | "I'm not sure about that. The way I see it, ..."
+# Comparing things
+Short words take -er and -est. Longer words take more and most. Never use both together.
+x This is more better. | This is better.
+x He is elder than me. | He is older than me.
+x It is most cheapest. | It is the cheapest.
+S: I've lived in Jaipur and Delhi. Jaipur is calmer and cheaper, and the roads are cleaner. Delhi is bigger, and it has more jobs. The metro is the best thing about Delhi. For studying, Jaipur is better. For work, Delhi is much more useful. I like both, for different reasons.
+T: Compare two cities, two phones or two programming languages.
+C: Fix it: "React is more easier than Angular." | "React is easier than Angular."
+# Z is not J
+For Z, make a long "ssss" and turn on your voice: zoo, zero, busy, easy. J is a short hard sound: job, just. Many plurals also end in a Z sound: jobs, users, files.
++ zero bugs, busy users, easy exercises, amazing resume, size of the files
+S: My resume is one page, and it's easy to read. It shows zero spelling mistakes and three projects with real users. Recruiters are busy people. They choose resumes in seconds. So I use simple words, clear numbers and the same size for all headings.
+T: Describe your resume out loud. What does it show in ten seconds?
+C: Say it: "The user's files are zero in size." | Z sound in user's, files, zero and size.
+# Telling a story
+Good stories have five steps: scene, problem, action, result, lesson. Set the scene in one sentence and go quickly to the problem.
++ A few months ago, ... Suddenly, ... So I decided to ... In the end, ... Since then, ...
+S: A few months ago, I was showing a website to a client. Suddenly, the page stopped loading. I felt nervous, but I told him the truth. I said, give me five minutes. I found the mistake and fixed it in front of him. In the end, he trusted me more. Since then, I always test before a demo.
+T: Tell a story about a time when something went wrong.
+C: Name the five steps. | Scene, problem, action, result, lesson.
+# Week 4: the Sunday talk
+Stand up while you speak. Your voice becomes stronger and you use fewer fillers.
++ The best thing about ..., What surprised me was ..., I would recommend it to ...
+S: I want to tell you about a book that changed how I work. What surprised me was how simple the idea was. You choose one task, turn off your phone and work for fifty minutes. The best thing about it is that anyone can do it. I would recommend it to every student.
+T: Recommend a book, film, app or course. Convince me to try it.
+C: Did you say "very very" anywhere? | Replace it with one strong word: excellent, huge, tiny, exhausted.
+# Buying time to think
+Silence feels long, so speakers fill it with "umm". Use a short sentence in its place. It gives you three seconds and sounds calm.
++ That's a good question. Let me think for a moment. Let me put it this way. What I mean is ...
+S: That's a good question. Let me think for a moment. I've never used Kubernetes at work, so I can only speak from reading. As I understand it, it helps you run many containers. For a small team, I would start with something simpler. Does that answer your question?
+T: Answer without preparation: What would you do with ten lakh rupees? Start with a time-buying phrase.
+C: What do you say if you need more time? | "Could I take a few seconds to think about that?"
+R: own
+# Would, could, should
+Would imagines. Could shows possibility or asks politely. Should gives advice. The verb after them never changes.
+x I would like to going. | I would like to go.
+x You should to rest. | You should rest.
+x Can you please give me? | Could you give me ..., please?
+S: If I had more time, I would learn design. I could watch videos, but I think I should practise with real projects. Could you look at my work and tell me what I should change? I would really appreciate it. Even ten minutes would help me a lot.
+T: Give advice to a first-year student. What should they do? What would you do differently?
+C: Make it polite: "Send me the file." | "Could you send me the file, please?"
+# Conditionals
+Real chance: if + present, will. Imagined: if + past, would. Never put will or would after if.
+x If I will get time, I will do it. | If I get time, I'll do it.
+x If I would be rich, I would travel. | If I were rich, I would travel.
+S: If I get a job in January, I'll move closer to the office. If I don't, I'll continue with freelance work. If I had two more years of experience, I would apply to bigger companies. But I don't, so I'm building one strong project instead.
+T: What will you do if you get two job offers? What would you do if you could live anywhere?
+C: Fix it: "If it will rain, we will cancel." | "If it rains, we'll cancel."
+# Small talk
+Before meetings, people talk for a minute about simple things. Give a short answer, add one detail, and ask something back.
++ How's your day going? How was your weekend? That sounds fun. How about you?
+S: Hi, how's your day going? Pretty good, thanks. I had a slow morning because of the fog, but I'm fine now. How about you? Did you do anything nice on the weekend? Oh, that sounds fun. I've never been there. Is it far from the city?
+T: Play both people in a two-minute chat before a meeting.
+C: "How are you?" Give a better answer than "I am fine". | "Pretty good, thanks. It's been a busy week. How about you?"
+R: own
+# Describing people and character
+Say the quality, then prove it with an example. One example is stronger than five adjectives.
++ reliable, patient, honest, hard-working, easy to talk to, He's the kind of person who ...
+S: The person I admire is my first teacher. She was strict, but she was fair. She's the kind of person who remembers every student's name. Once I failed a test, and she stayed for an hour after school to help me. I learned patience from her, more than maths.
+T: Describe someone you admire. Give one real example of their character.
+C: "He is reliable." Prove it in one sentence. | For example: "When he says Friday, you get it on Thursday."
+# Contractions and natural rhythm
+Natural speech joins small words: I'm, don't, we've, I'll, gonna in casual speech. Full forms sound stiff or angry. In speaking, use contractions.
++ I'd like to, it's been, there's a, we're not, that's why, you'll see
+S: I'd like to show you what I've made. It's a small app, and it's still new, so there's a lot to improve. You'll see the main screen first. We've kept it simple because our users aren't technical. If you don't understand something, that's my fault, so please tell me.
+T: Give a one-minute demo of any app on your phone. Use at least ten contractions.
+C: Say it naturally: "I do not think it is ready." | "I don't think it's ready."
+R: own
+# Week 5: the Sunday talk
+Today, record round one and round three, and listen to both in a row.
++ On the one hand, ... On the other hand, ... Personally, I think ...
+S: Should people work from home? On the one hand, you save time and money. On the other hand, you can feel alone, and it's harder to learn from others. Personally, I think beginners should work in an office for the first year. After that, a mix is best.
+T: Is it better to work from home or in an office?
+C: What changed between round one and three? | Listen for speed, pauses and fewer repeated words.
+# Listening well
+Good speakers check that they understood. Repeat the main point in your own words before you answer.
++ So you're saying that ..., If I understand correctly, ..., Sorry, could you say that again? Do you mean ... or ...?
+S: Let me check that I understood. You want parents to see the fees on their phone, and you want a reminder before the last date. Is that right? Good. And when you say reminder, do you mean a message or an email? Okay, a message. I'll write this down and send it to you today.
+T: Repeat back this request in your own words: "We need a system for our library because people don't return books."
+C: You didn't hear a word. What do you say? | "Sorry, I didn't catch that. Could you say it again?"
+R: own
+# The daily stand-up
+Three sentences: what I did, what I'll do, what blocks me. Say the result, not every small step.
++ Yesterday I finished ..., Today I'm going to ..., I'm blocked by ..., No blockers from my side.
+S: Good morning. Yesterday I finished the login page and fixed two bugs. Today I'm going to write the tests and start on the payment screen. I have one blocker. I need the test keys from the payment company. Rohan, could you help me with that after this call? That's all from me.
+T: Give a stand-up for yesterday and today. Keep it under 45 seconds.
+C: What is missing? "I was working on some API things." | The result. "I finished the orders API. It's ready for review."
+R: own
+# Explaining a problem
+Use four parts: what happens, what should happen, when it started, and what you tried.
++ It should ..., but it ..., It started after ..., I've already tried ..., My guess is ...
+S: We have a problem with the reports page. It should load in one second, but it takes about ten. It started after yesterday's release. I've already checked the server, and it's fine. My guess is that a database query is slow. I'd like an hour to confirm this. Is that okay?
+T: Explain a technical problem you had to a teammate, using the four parts.
+C: Improve it: "Site is not working." | "The checkout page shows an error when I press Pay. It started this morning."
+# Asking for help
+Show that you tried, ask one clear question, and make it easy to answer.
++ Do you have five minutes? I'm stuck on ..., I expected ..., but ..., Could you point me in the right direction?
+S: Hi Neha, do you have five minutes? I'm stuck on the login. I expected the session to stay after a refresh, but it disappears. I've checked the cookie settings, and I've read the documentation. I think the problem is on the server. Could you point me in the right direction?
+T: Ask a senior for help with something you are learning now.
+C: Why is "It's not working, please help" weak? | It doesn't say what you tried, what you expected or what happened.
+# P, T and K with a small burst of air
+At the start of a word, English P, T and K have a small puff of air, close to the Hindi sounds ph, th, kh. Hold a paper in front of your mouth: it should move on "paper".
++ paper, people, page, time, team, test, code, call, customer, keep it private
+S: Two people from our team tested the payment page. They paid ten times with ten cards. The first test took too long, so we cut the code and kept it simple. Then we called the customer and told him. He was completely happy, and he paid the same day.
+T: Explain how you test your work before you give it to a client.
+C: Say with a puff: "Please take time to test the page." | Puff on please, take, time, test, page.
+# Saying no
+A clear no with a reason and an option is kinder than a yes that you can't keep.
++ I'd love to, but ..., I won't be able to ..., What I can do is ..., Would that work?
+S: Thank you for thinking of me. I won't be able to finish this by Friday, because I'm already working on another delivery. I don't want to promise something and then disappoint you. What I can do is give you the first page on Friday and the rest on Wednesday. Would that work for you?
+T: A client wants three extra pages for free. Say no and offer something.
+C: Improve it: "Sorry sir, not possible." | "I can't include that at this price. I can add it for ..., or we can do it in phase two."
+# Week 6: the Sunday talk
+Before you start, write only five words on paper. Do not write sentences. Reading is not speaking.
++ I used to ..., but now ..., Looking back, ..., If I could start again, ...
+S: I used to think that knowing the answer was everything. In my first interviews, I spoke fast and nobody understood me. Now I speak slowly and check that the other person follows. Looking back, I wish I had practised speaking earlier. If I could start again, I would speak from day one.
+T: How have you changed in the last two years?
+C: "I used to smoke" means what? | It was a habit in the past, and it isn't true now.
+# Writing and saying emails
+A good email has one purpose. Say what you want in the first two lines. Then read it out loud: if it sounds strange, rewrite it.
+x Respected Sir, I am writing this mail to inform you that ... | Hi Mr Khan, I'm writing about the invoice for November.
+x Please find attached herewith. | I've attached the invoice.
+S: Hi Mr Khan, I hope you're well. I'm writing about the invoice for November. It was due on the fifth, and I haven't received the payment yet. Could you let me know when I can expect it? I've attached the invoice again, in case it got lost. Thank you, and have a good day.
+T: Say an email out loud: ask a client politely for a late payment.
+C: What belongs in the first two lines? | The reason for writing and what you need.
+R: own
+# Giving opinions in a meeting
+Give your view in one sentence, then one reason. Stop there. Others will ask if they want more.
++ I'd suggest ..., because ..., From a technical point of view, ..., Can I add something?
+S: Can I add something? I'd suggest we launch with only two payment methods, because each one needs a week of testing. From a technical point of view, adding a third later is easy. That way, we can launch before the festival. Does anyone see a problem with that?
+T: Your team wants to rewrite the whole app in a new language. Give your opinion.
+C: How do you enter a conversation politely? | "Can I add something?" or "Can I jump in here?"
+# Numbers, dates and money
+Say big numbers slowly and in groups. Abroad, people don't know lakh and crore. One lakh is a hundred thousand. Ten lakh is one million. One crore is ten million.
++ about, roughly, almost, more than, one point five percent, a third, twice as fast
+S: The site has roughly fifty thousand users. That's almost twice as many as last year. About a third of them use a phone. The page took two point four seconds to load, and now it takes less than one. We spent two hundred thousand rupees, and we got it back in four months.
+T: Describe something with at least six numbers: your city, a project, or a cricket match.
+C: Say 25,00,000 for a foreign client. | Two and a half million.
+# Explaining to a non-technical person
+Compare the technical thing with something from daily life. Say what it does for them, and skip how it works.
++ Think of it as ..., It's like ..., In simple words, ..., What this means for you is ...
+S: Think of your website as a shop. The domain is the address, so people can find you. The hosting is the land that the shop stands on. The code is the building. If you stop paying for the land, the shop closes, even if the building is perfect. That's why there's a yearly cost.
+T: Explain a database to your grandmother.
+C: What do you say after the comparison? | "What this means for you is ..."
+# Silent letters and tricky words
+English spelling lies. Learn these by ear.
++ debt (det), receipt (ri-SEET), queue (kyoo), cache (kash), deny (di-NAI), height (hite), schedule (SHED-yool or SKED-yool), architecture (AR-ki-tek-cher), Wednesday (WENZ-day)
+S: On Wednesday, I checked the queue and cleared the cache. The receipt service had failed, so customers didn't get their receipts. The schedule was wrong too. We talked about the architecture and decided to pay our technical debt first. It was hard to deny the client a new feature.
+T: Tell me about a technical decision, using queue, cache, schedule and architecture.
+C: How do you say "cache"? | Like "cash".
+# On the phone and on video calls
+People can't see your face, so say what you are doing, and check the sound early.
++ Can you hear me? You're on mute. Let me share my screen. Can you see it? You're breaking up. Let me call you back.
+S: Hi, can everyone hear me? Great. Let me share my screen. Can you see the page? Okay. I'll start with the home page and then show the admin side. It should take five minutes. Please stop me if you have a question. Sorry, Amit, you're breaking up. Could you type it in the chat?
+T: Start an online demo: greet, check the sound, share your screen and say the plan.
+C: The other person's voice is cutting. What do you say? | "You're breaking up. Could you repeat that?"
+R: own
+# Week 7: the Sunday talk
+Today smile while you speak in round two. People can hear it.
++ What makes it special is ..., You start with ..., Make sure you ..., After about ten minutes, ...
+S: Let me teach you how to make good chai. You start with water, ginger and tea leaves. After about three minutes, you add milk and sugar. Make sure you don't leave the kitchen, because milk always waits until you turn around. What makes it special is patience. Fast tea is only hot water.
+T: Teach me how to cook or make something.
+C: Which phrases gave order to your talk? | You start with, then, after about, make sure, finally.
+# Speaking about time and progress
+Be exact. "Almost done" means different things to each person.
++ I'm about halfway through, It'll be ready by Thursday, It's taking longer than I expected, because ..., I'm ahead of schedule
+x I will finish it till Friday. | I'll finish it by Friday.
+S: I'm about halfway through the payment page. The design is done, and the tests are left. It's taking longer than I expected, because the documentation was out of date. It'll be ready by Thursday evening. If anything changes, I'll tell you by Wednesday, not at the last minute.
+T: Give a progress report on your main project.
+C: by or until: "Finish it ___ Monday" and "I'm away ___ Monday" | by, until
+# Very, too, enough
+Very means a lot. Too means more than is good, so it brings a problem. Enough comes after an adjective and before a noun: good enough, enough time.
+x The food was too good. | The food was really good.
+x He is enough experienced. | He is experienced enough.
+x It is so nice app. | It's such a nice app.
+S: The first design was too busy. There were too many colours and not enough space. The text was very small, so older users couldn't read it. We removed half of it. Now it's simple enough for anyone. It's such a small change, but the client was really happy with it.
+T: Review an app or website. What is too much, what is not enough, and what is really good?
+C: "This laptop is too expensive." What does "too" add? | You can't or won't buy it. "Very expensive" only says the price is high.
+# Halfway: compare with day 1
+Repeat the day 1 talk for 2 minutes. Then listen to both recordings. Don't look for perfection. Look for fewer stops and longer sentences.
++ I've improved at ..., I still struggle with ..., My next goal is ...
+S: Fifty days ago, I was nervous before every sentence. I translated from Hindi in my head. Now I still make mistakes, but I don't stop. I've improved at telling stories. I still struggle with articles and fast listeners. My next goal is to speak for five minutes without preparation.
+T: Introduce yourself again, exactly as on day 1, and then say what has improved.
+C: Pick your two weakest areas. | Write them in the notes. Repeat those days in the next two weeks.
+R: own
+# Apologising at work
+Say sorry once, say what happened in one line, and say what you are doing about it. Long excuses make it worse.
++ I'm sorry about ..., It was my mistake, I've already ..., To make sure it doesn't happen again, ...
+S: I'm sorry about the problem this morning. It was my mistake. I released a change without testing it on a phone. I've already fixed it, and the site has worked since ten. To make sure it doesn't happen again, I've added a phone test to our list. Please tell me if you see anything else.
+T: You missed a deadline. Apologise to the client.
+C: How many times should you say sorry? | Once, clearly. Then talk about the fix.
+# Phrasal verbs for work
+Native speakers use these more than long Latin words. Learn five and use them today.
++ set up (prepare), find out (discover), figure out (understand), run into (meet a problem), carry on (continue), put off (delay), sort out (fix)
+S: I set up the server on Monday. On Tuesday, I ran into a strange error. It took me hours to figure out the cause. I found out that two settings were different. I sorted it out and carried on with the work. The only thing I put off was the documentation, and I'll do it today.
+T: Describe your last work week with at least five phrasal verbs.
+C: "We postponed the meeting" with a phrasal verb? | "We put off the meeting."
+# Disagreeing with a senior
+Ask a question before you oppose. You may be missing something, and it gives them a way to change.
++ Can I check my understanding? What happens if ...? I'm a bit worried about ..., I might be wrong, but ...
+S: Can I check my understanding? You'd like to store the files on our own server. I might be wrong, but I'm a bit worried about space. What happens if a thousand schools upload photos? Cloud storage would cost a little more, but we wouldn't have to manage it. I'm happy to follow your decision.
+T: Your senior wants to skip testing to save time. Disagree with respect.
+C: Which opening is softer: "You didn't think about ..." or "What happens if ...?" | "What happens if ...?" It invites them to think with you.
+# Week 8: the Sunday talk
+After round one, ask yourself: what was my main point? If you can't say it in one sentence, your listener can't either.
++ My main point is ..., Let me give you an example, To sum up, ...
+S: My main point is that small businesses don't need big websites. Let me give you an example. A sweet shop near me has one page: a photo, a price list, a map and a phone number. It gets orders every day. To sum up, start with what the customer needs, and stop there.
+T: What do small businesses in India need most from technology?
+C: Say your main point in one sentence. | If it took more than 15 words, make it shorter.
+# Explaining code out loud
+Go from big to small: what it is for, what goes in, what comes out, and only then how.
++ This function takes ... and returns ..., First it checks whether ..., Then it loops through ..., If there's no match, it ...
+S: This function finds two numbers that add up to a target. It takes a list and the target, and it returns two positions. It goes through the list once. For each number, it checks whether we've already seen its partner. If we have, it returns both positions. If not, it stores the number and moves on.
+T: Explain one function you wrote this week, without showing the code.
+C: Say in words: `if (!user) return null` | "If there's no user, it returns null."
+# Talking about strengths honestly
+Say the strength, prove it, and connect it to the job. Without proof, it is only an adjective.
++ I'm good at ..., For example, ..., That's useful here because ...
+S: I'm good at talking to clients. For example, a school owner once asked for an app. I asked what problem he had, and it was only late fees. So we built one simple page, and it saved him money. That's useful here because your engineers work closely with customers.
+T: What are your two biggest strengths? Prove each one with a real example.
+C: What is wrong with "I am hard-working, punctual and a quick learner"? | No proof. Everybody says it.
+# Reported speech
+When you tell what someone said, move the verb one step back. Don't use "that" before a question.
+x He said me that he is busy. | He told me he was busy.
+x He asked that where are you going. | He asked where I was going.
+S: I spoke to the client this morning. He told me he liked the design, but he said the text was too small. He asked when the site would be ready. I told him we needed one more week. He said that was fine, and he asked me to send him a weekly update.
+T: Tell me about a conversation you had with a client, friend or teacher.
+C: said or told: "She ___ me" and "She ___ that ..." | told me, said that
+# Presenting: the opening
+Don't start with "So, basically". Start with the problem or a question, then say what they will get.
++ Imagine that ..., Today I'll show you ..., By the end, you'll know ..., It'll take five minutes
+S: Imagine you run a school with six hundred students. It's the tenth of the month, and you don't know who has paid. You open a paper register and start to count. Today, I'll show you a page that answers this in one second. It'll take five minutes, and then I'd love your questions.
+T: Open a five-minute presentation of your main project. Only the first minute.
+C: Which is stronger: "Hello, my topic is fees" or "Do you know who hasn't paid this month?" | The question. It makes the listener think.
+R: own
+# Presenting: moving and closing
+Tell people where you are. They can't turn back the page.
++ Let's look at ..., Now that we've seen ..., Before I finish, ..., The one thing to remember is ..., Thank you. I'm happy to take questions.
+S: We've looked at the problem. Now let's look at the numbers. Before the change, the clerk spent two days on fees. Now she spends two hours. Before I finish, here's the one thing to remember. We didn't add work. We removed it. Thank you. I'm happy to take questions.
+T: Give the last minute of your project presentation. End clearly.
+C: What should the last sentence not be? | "So yeah, that's it." Finish with your one key point.
+R: own
+# Handling difficult questions
+You can be honest and still sound strong. Say what you know, what you don't, and what you would do.
++ I don't know that yet, but ..., I'd have to check, As far as I know, ..., What I can tell you is ...
+S: I don't know the exact number, and I don't want to guess. What I can tell you is that we tested with ten thousand rows, and it was fast. For a million rows, I'd have to check. I'd create test data and measure it. I can send you the result tomorrow. Would that help?
+T: Answer: "Will your app work with ten million users?"
+C: Better than "I don't know"? | "I don't know yet, but this is how I'd find out."
+R: own
+# Week 9: the Sunday talk
+Today, no phrases on paper at all. Trust yourself.
++ use any phrase from the last eight weeks
+S: I think failure is a strange teacher. It gives the test first and the lesson later. When I didn't get a job I wanted, I was angry for two days. Then I wrote down every question they had asked me. I couldn't answer four of them. A month later, I could. That list helped me more than any course.
+T: What did a failure teach you?
+C: Did you stop for more than three seconds anywhere? | Find the word that stopped you and learn it.
+# Speaking about technology: trade-offs
+Seniors speak in trade-offs. Nothing is best. It is better at something and worse at something else.
++ The advantage is ..., The downside is ..., It depends on ..., We gain ..., but we lose ...
+S: It depends on what you need. If we cache the page, we gain speed, but users may see old data for a minute. For a news site, that's fine. For a bank balance, it isn't. The advantage of our plan is that it's simple. The downside is that we'll have to change it if we grow.
+T: Explain one trade-off in a project you built.
+C: An interviewer asks, "Which database is best?" How do you begin? | "It depends on ..." and then you ask about the use.
+# Active and passive
+Use active for clear responsibility: I fixed the bug. Use passive when the person is unknown or unimportant: the server was restarted.
+x The bug was fix by me. | I fixed the bug.
+x It is build with React. | It is built with React.
+S: The app is built with Next.js and hosted on AWS. The data is stored in PostgreSQL, and it's backed up every night. Last month, a wrong setting was released, and some users were logged out. I found the cause, and I fixed it. Now every change is reviewed by two people.
+T: Describe how your project is built and hosted.
+C: Better in an interview: "The login was made" or "I built the login"? | "I built the login." Show what you did.
+# Handling an accent you can't follow
+You will meet many accents. Ask again without shame, and ask in different ways, so you don't repeat "sorry, sorry".
++ Could you say that a bit slower? Do you mean ...? Could you type that word? Let me repeat it to be sure.
+S: Sorry, could you say that a bit slower? I got the first part, about the deadline, but I missed the last word. Did you say fifteen or fifty? Fifteen, okay. Let me repeat it to be sure. You need the first version by the fifteenth, and the budget stays the same. Is that right?
+T: Practise asking for repetition in five different ways, inside one conversation.
+C: How do you avoid fifteen/fifty mistakes? | Ask: "One five, or five zero?"
+R: own
+# Making suggestions
+Bring one clear recommendation and a reason. A list of ten options makes people tired.
++ How about ...? Why don't we ...? My recommendation is ..., What if we tried ...?
+x I suggest you to use this. | I suggest you use this. / I suggest using this.
+S: I looked at three options for messages. My recommendation is to start with email, because it's free and easy to test. Why don't we try it with one school for two weeks? If parents don't read it, we can add SMS. I suggest starting on Monday, so we have results before the holidays.
+T: Suggest an improvement to an app you use every day.
+C: Fix it: "He suggested me to apply." | "He suggested that I apply." or "He suggested applying."
+# Negotiating
+Stay friendly and use questions and silence. After you say your number, stop talking.
++ Is there any flexibility on ...? If we ..., could you ...? What did you have in mind? Let me think about it and get back to you.
+S: Thank you for the offer. I like the project, and I'd love to work with you. The price is lower than I expected for this amount of work. Is there any flexibility? If the budget is fixed, we could remove the blog and keep the booking page. Which one is more important to you?
+T: A client offers half your price. Negotiate.
+C: You said your price, and the client is silent. What do you do? | Wait. Don't lower it yourself.
+# Sentence stress
+In a sentence, the important words are strong and the small words are quick. Changing the strong word changes the meaning.
++ I didn't say he BROKE it. I didn't say HE broke it. I DIDN'T say he broke it.
+S: We don't need MORE features. We need BETTER ones. People come to our site for ONE reason. They want to pay the fee QUICKLY. If it takes five minutes, they'll go to the OFFICE. So let's make THAT page perfect, and forget the rest for now.
+T: Convince a client to have fewer pages on the website. Press on your key words.
+C: "I need it by FRIDAY." What does the stress tell you? | The day is the point, not another day.
+# Week 10: the Sunday talk
+Imagine that your listener is a kind but busy person. Get to the point in the first sentence.
++ use your own words
+S: If I could change one thing about education in India, I would give students more real work. In four years, I passed many exams, but I built almost nothing. The first time a real person used my website, I learned more in a week than in a semester. Exams test memory. Work tests thinking.
+T: What would you change about education in India?
+C: Was your first sentence your main point? | If not, say round one again with the point first.
+# Tell me about yourself
+Three parts in 60 to 90 seconds: now, past, next. This is the start of almost every interview, so it should be the best 90 seconds you have.
++ I'm a full-stack developer who ..., Before that, ..., What I'm looking for now is ...
+S: I'm a full-stack developer, and I work mainly with TypeScript, Node and PostgreSQL. I studied electronics, but I found that I loved software, so I started building websites for real clients. My latest project helps schools track fees. What I'm looking for now is a team where I can grow as a backend engineer.
+T: Tell me about yourself. Record it until you have one version you like.
+C: What should you leave out? | Family details, school marks, hobbies and your full life story.
+R: own
+# Talking about your project
+Problem, your part, hardest decision, result. Say "I" for your work and "we" only for real teamwork.
++ The problem was ..., I was responsible for ..., The hardest part was ..., As a result, ...
+S: Small schools track fees on paper, and they lose time every month. I built a system that shows who has paid. I was responsible for everything, from the database to the design. The hardest part was keeping each school's data separate. I solved it by checking the school in every query, and I wrote tests for it.
+T: Describe SchoolDesk, or your main project.
+C: Why avoid "we" if you worked alone? | The interviewer can't tell what you did yourself.
+# Answering "why"
+Interviewers ask why after every answer. Give your reason, one option you rejected, and what would change your mind.
++ I chose ... over ... because ..., I also considered ..., I'd change it if ...
+S: I chose PostgreSQL because the data is connected. Students have fees, and fees have payments. I also considered MongoDB, and I've used it before. But I would have to check the links myself. I'd change my mind if the data had no fixed shape, or if we had to write huge amounts very quickly.
+T: Why did you choose your main technology? Answer three "why" questions in a row.
+C: What makes a "why" answer strong? | A real alternative and the reason you rejected it.
+# Your weakness
+Choose a real one that doesn't break the job, and show what you do about it. Never say "I am a perfectionist".
++ Something I'm working on is ..., I noticed that ..., So now I ..., It's getting better: ...
+S: Something I'm working on is coding without help from AI. I noticed that I was fast with it and slow without it. That worried me. So for the last three months, I've written code for an hour every day with no tools. It's getting better. I can now build a login system from an empty file.
+T: What is your biggest weakness?
+C: What are the three parts? | A real weakness, how you noticed it, and what you do about it.
+# Conflict and difficult people
+Tell a true story with no villain. Show that you listened, and end with the result.
++ We had different opinions about ..., I asked him to explain ..., We agreed to ..., It worked out because ...
+S: A client and I had different opinions about the home page. He wanted ten moving pictures. I thought it would be slow. So I asked him what he wanted people to feel. He said proud. I made two versions, and we tested both on his phone. He chose the simple one, because it opened at once.
+T: Tell me about a disagreement at work and how you solved it.
+C: What should the interviewer never hear? | That the other person was stupid or that everything was their fault.
+# Thinking aloud
+In a coding round, your voice is part of the answer. Say what you see, what you plan and what worries you.
++ Let me restate the problem. The simple way is ..., That's slow because ..., I'll start with ..., Let me test it with ...
+S: Let me restate the problem. I get a list of numbers, and I need to know if any number repeats. The simple way is to compare every pair, but that's slow for a big list. Instead, I'll use a set. For each number, I check if it's already there. Let me test it with four, seven, four.
+T: Solve today's DSA problem again and speak the whole time.
+C: You are stuck. What do you say? | "I'm thinking about how to avoid the second loop. Let me try a small example."
+R: own
+# Week 11: the Sunday talk
+Do it in front of a person today, or on a video call. A friend, a cousin, anyone.
++ use your own words
+S: The hardest thing I've done is to start again. After college, I had no job and no plan. My friends were working, and I was at home. I made a simple rule. Learn one thing and build one thing every week. It was slow, and nobody noticed for months. But the work was there when someone finally asked to see it.
+T: What is the hardest thing you have ever done?
+C: What did your listener not understand? | Ask them. That one point is worth ten recordings.
+# Asking questions in an interview
+"No, I don't have any questions" sounds like no interest. Prepare three, and ask the ones they haven't answered.
++ What would I work on first? What does a good first six months look like? How does code get to production here?
+S: Yes, I have three questions. What would I work on in the first month? How does code get from my laptop to your customers? And what do you enjoy about working here? Thank you. That second answer is interesting. You said that you release every day. How do you test so quickly?
+T: Ask an interviewer three questions, and add a follow-up to each answer you imagine.
+C: What shows that you listened? | A follow-up question that uses their words.
+# Speaking about salary
+Say a range or a number in one calm sentence. No apology and no long story.
++ Based on ..., I'm looking for ..., What range do you have in mind? Is that fixed or total?
+x My expectation is as per company norms. | I'm looking for a fixed salary of ...
+S: Based on the role and what I can do, I'm looking for a fixed salary in this range. I'm flexible for the right team, because I care about what I'll learn. Could you tell me the range you have in mind? And is that the fixed part, or does it include the bonus?
+T: Practise: "What is your expected salary?" Say your number, then stay silent for five seconds.
+C: Why avoid "as per company norms"? | It tells them you don't know your value.
+R: own
+# Gaps and difficult facts
+Say it in one sentence, say what you did with the time, and move to the present. Calm facts end the topic.
++ After I graduated, I spent ... on ..., During that time, I ..., Now I ...
+S: After I graduated, I spent some months preparing for software jobs, because my degree was in electronics. During that time, I built small projects and learned React. Then I did an internship and worked on real products. It has ended, and now I'm looking for a full-time role where I can grow.
+T: Explain a gap, a short job or a change in your career in 45 seconds.
+C: What should you not do? | Apologise, blame someone or give more detail than they asked for.
+R: own
+# Sounding confident
+Three habits: finish your sentences with a falling voice, pause instead of "umm", and remove weak words like "just", "maybe" and "a little bit".
+x I just made a small kind of app maybe for schools. | I built an app for schools.
+x I think I can do it, I guess. | Yes, I can do that.
+S: I built an app for schools. It tracks fees and attendance. Two schools tested it for a month. I designed the database, wrote the backend and deployed it. The first version had problems, and I fixed them. I know this system well, and I'm ready to discuss any part of it.
+T: Describe your best work with no weak words. Each time you say "just" or "maybe", start again.
+C: What does a rising voice at the end of a statement do? | It sounds like a question, as if you aren't sure.
+# System design in English
+Give a map before the details: "First I'll ask questions, then I'll draw the main parts, then we'll go deeper."
++ Before I design anything, ..., I'll assume that ..., The request first goes to ..., The risky part is ..., If this fails, ...
+S: Before I design anything, I'd like to ask a few questions. How many people will use it? What matters more, speed or cost? Okay. I'll assume a hundred thousand users. The request first goes to a load balancer, and then to one of our servers. The risky part is the database. If it fails, we have a copy.
+T: Explain how you would build a food delivery app, for four minutes.
+C: What do you say when the interviewer adds a new requirement? | "That changes this part. Let me adjust it." Then explain how.
+# Talking about cause and result
+Use these to explain technical and business reasons.
++ because of (+ noun), due to, as a result, which means that ..., so that ...
+x Due to he was late | Because he was late
+x The reason is because | The reason is that
+S: Because of the slow page, people were leaving. As a result, the school got fewer enquiries. We made the images smaller, which means that the page now opens in one second. We also moved the form to the top, so that parents can see it at once. Enquiries went up within a month.
+T: Explain why something failed or succeeded, with clear causes and results.
+C: because or because of: "___ the rain" and "___ it rained" | because of the rain, because it rained
+# Week 12: the Sunday talk
+Record it as if you were sending it to a company.
++ use your own words
+S: Hello. I'm applying for the junior developer role. I build web applications, and I enjoy the backend most. In the last three months, I've built one product from an empty folder to a live server. I tested it, I measured it, and I can explain every decision. I'd love to talk to you about it. Thank you.
+T: Make a video introduction for a company where you want to work.
+C: Watch it without sound. What do you see? | Look at the camera, sit still, and smile at the beginning and the end.
+# Persuading
+Start from what they care about, not from what you like.
++ I know that ... matters to you, That's exactly why ..., The risk is small because ..., Shall we try it for ...?
+S: I know that cost matters to you. That's exactly why I suggest doing this now. The old system fails twice a month, and each time you lose a day of work. The new one takes two weeks to build. The risk is small, because we keep the old one until you're happy. Shall we try it with one class?
+T: Persuade a school principal to use an online fee system.
+C: Which sentence sells better: "It uses Next.js" or "You'll know who hasn't paid in one second"? | The second. It's about them.
+# Giving feedback
+Be specific, talk about the work and not the person, and offer help.
++ I like how you ..., One thing I'd change is ..., because ..., What do you think?
+S: I like how you named the functions. The code is easy to read. One thing I'd change is this query inside the loop, because it runs once for every student. With six hundred students, that's six hundred calls. We could get them all in one query. What do you think? I can show you how I did it last week.
+T: Give feedback on an app, a website or a friend's work.
+C: Improve it: "This code is bad." | "This part is hard to follow, because the function does three things. Could we split it?"
+# Telling a joke or a light story
+You can be professional and human. A small honest story about yourself is the safest humour.
++ You won't believe this, but ..., And guess what? It turned out that ...
+S: You won't believe this, but I once spent four hours looking for a bug that didn't exist. I checked the server, the database and the network. I called a friend. And guess what? It turned out that I was looking at the wrong browser tab. The site had been fine all day. Now I check the address first.
+T: Tell a funny story about a mistake you made.
+C: What kind of humour should you avoid at work? | Jokes about other people, religion, politics or appearance.
+# Fast answers
+Interviews jump from topic to topic. Train quick starts: answer in the first sentence, then explain.
++ Yes, because ..., No, I haven't, but ..., Mostly ..., It was ...
+S: Do I like working alone? Mostly, but I learn faster in a team. Have I used Docker? Yes, I use it in my current project. Where do I see myself in three years? I'd like to be the person who owns a service, from design to support. What do I do for fun? I cook, usually badly.
+T: Answer in 30 seconds each: your favourite project, a skill you lack, why this job, your plan for 3 years.
+C: What comes first in a fast answer? | The answer itself. Reasons come after.
+R: own
+# Reading aloud with meaning
+Pause at commas, stop at full stops, and slow down for the important line. This trains breathing and rhythm.
++ Mark the pauses with / before you read
+S: When you don't know something, / say so. / It takes one second, / and it saves an hour. / People don't trust the person who knows everything. / They trust the person / who tells them the truth, / finds the answer, / and comes back when he promised.
+T: Read any news article aloud for two minutes. Then close it and retell it in one minute.
+C: Where should you breathe? | At the full stops, not in the middle of an idea.
+R: own
+# Mock HR round
+Ask someone to read you these questions, or play them from a recording of your own voice. Answer without stopping.
++ Tell me about yourself. Why this company? Why did you leave? Biggest weakness? Salary? Questions for us?
+S: Why this company? Because you build software for schools, and I've done that work with real schools. I read about your new parent app, and I tried it. I liked how simple the payment was. I also saw that you support four languages. I'd like to learn how you do that, and I think my experience with small schools would help you.
+T: Do a full 15-minute HR round.
+C: Which answer was the weakest? | Write a better one tonight, in five lines, and say it tomorrow.
+R: own
+# Week 13: the Sunday talk
+The last practice Sunday but one. Choose the topic you fear most.
++ use your own words
+S: I used to be afraid of silence. When I forgot a word, my face became hot, and I spoke faster. Then I listened to good speakers, and I noticed something. They stop all the time. They look calm, they think, and they continue. Silence isn't a mistake. It's the space where the listener understands you.
+T: Speak about the topic you find hardest: your failure, your salary, your gap or your future.
+C: Say the hardest sentence three times. | The third time, it's only a sentence.
+# Mock technical talk
+Explain one topic from your study in four minutes to someone who knows programming, but not this topic.
++ Let me start with why it exists, A quick example, A common mistake is ..., Does that make sense so far?
+S: Let me start with why indexes exist. Without one, the database reads every row, like reading a whole book to find one name. With an index, it goes to the right page. A common mistake is to add too many. Each one makes writing slower. So I add one only when I've measured a slow query. Does that make sense so far?
+T: Explain indexes, the event loop or RAG for four minutes.
+C: Why ask "Does that make sense so far?" | You find out early if the listener is lost.
+# Difficult conversation: bad news
+Say the news early and clearly, then the reason, then the plan. Don't hide it at the end.
++ I have some bad news about ..., The reason is ..., Here's what I'm going to do, I understand that this is frustrating
+S: I have some bad news about the launch. We won't be ready on Monday. The payment company found a problem in our account, and they need three days. I understand that this is frustrating. Here's what I'm going to do. We'll launch everything except payments on Monday, and payments will follow on Thursday.
+T: Tell a client that the project will be a week late.
+C: Where does the bad news go? | In the first or second sentence.
+# Group discussion
+You don't win by speaking the most. Enter early, use facts, bring in quiet people, and sum up.
++ I'd like to build on that, Can we hear from ...? Coming back to the question, ..., So we agree that ...
+S: I'd like to build on what Sara said. Yes, AI writes code quickly. But someone still has to check it, and that person needs strong basics. Can we hear from Imran? He uses it every day. So we agree that AI changes the work, and that beginners should learn the basics first.
+T: Topic: "AI is good for freshers." Play three people with different opinions.
+C: How do you enter when everyone is talking? | Wait for a breath, then: "Can I add one thing to that?"
+# Repair your two weakest areas
+Open the two days that you marked on day 50 or in your notes. Repeat both sessions, then use those points in one talk.
++ your own list of corrected sentences
+S: I looked at my notes from the last three months. Two mistakes come back again and again. I forget the article before a noun, and I say "I am having" when I mean "I have". I know the rules. I need the habit. So today I'll speak slowly, and I'll correct myself out loud each time.
+T: Talk about any topic and correct yourself out loud.
+C: Is it bad to correct yourself while speaking? | No. One quick correction sounds careful. Stopping at every word doesn't.
+# Five minutes without preparation
+Take the first topic you see in the news. Use a simple frame: what happened, why it matters, my opinion, a question.
++ What happened is ..., It matters because ..., In my opinion, ..., I wonder whether ...
+S: I read that a new metro line is opening next year. It matters because thousands of people drive two hours to work every day. In my opinion, trains change a city more than roads do. People can read, rest or study on the way. I wonder whether the smaller cities will get the same chance.
+T: Speak for five minutes about today's news, with no notes.
+C: What are the four steps? | What happened, why it matters, my opinion, a question.
+R: own
+# Full interview in English
+Do everything without a break: introduction, project, one coding problem aloud, one behavioural question, your questions.
++ everything you know
+S: Thank you for your time today. I enjoyed the problem about the queue, and I'd like to think about it more. You mentioned that the team is moving to TypeScript. I've done that move on my own project, so I know where it hurts. I'd be happy to share it. I look forward to hearing from you.
+T: Do a 45-minute mock interview. End it with a thank-you like the one above.
+C: What do you do within 30 minutes after an interview? | Write down every question they asked.
+R: own
+# Week 14: the last Sunday talk
+Use the same topic as your very first Sunday, so you can hear the change.
++ use your own words
+S: Fourteen weeks ago, I gave this talk for the first time. I remember that I stopped after forty seconds. Today, I spoke for four minutes, and I could have continued. I still have an accent, and I'm not ashamed of it. People understand me, and I understand them. That was the goal.
+T: What did you learn in these 14 weeks, what was hard, and what comes next?
+C: Compare with your day 5 recording. | Count the long pauses in both.
+# Keeping it alive
+Fluency fades without use. Choose three small habits that don't need willpower.
++ phone in English, one call a week in English, 5 minutes of reading aloud, comments and commit messages in English
+S: I've chosen three habits. My phone is in English now. Every Sunday, I call a friend, and we speak only English for twenty minutes. And before I sleep, I tell myself the story of my day, in English, in my head. None of these takes extra time. That's why I'll keep them.
+T: Which three habits will you keep? Explain when and how.
+C: Which is better: one hour on Sunday or ten minutes every day? | Ten minutes every day.
+# Your story in two minutes
+Join your introduction, project and goal into one smooth talk. You'll use it in interviews, at events and in messages.
++ your best sentences from days 69 to 80
+S: I started with electronics, and I ended up in software. I like software because you can build something in the morning and help a person with it in the evening. I've worked with shops, schools and hotels, and they taught me to ask questions first. Now I want to do the same work with a strong team, at a bigger scale.
+T: Tell your whole professional story in two minutes. Record the version you'll keep.
+C: Does it sound learned by heart? | Then change two sentences and say it to a real person.
+R: own
+# The night before
+Prepare your voice as well as your mind. Speak English for 15 minutes before any interview, so that your first sentence isn't your first of the day.
++ I'm looking forward to it, I'm a bit nervous, and that's fine, I've prepared well
+S: I have an interview tomorrow, and I'm a bit nervous. That's fine. It means I care. I've prepared well. I know my project, and I know my story. If I don't understand a question, I'll ask. If I don't know something, I'll say so. Tonight I'll sleep early, and in the morning I'll speak to myself in the mirror.
+T: Give yourself a calm two-minute talk before an interview.
+C: What do you do 15 minutes before the call? | Speak English out loud, and drink water.
+R: own
+# Day 100: listen to the difference
+Repeat the day 1 talk for 2 minutes. Then play day 1, day 50 and day 100 in a row.
++ I'm proud of ..., I couldn't ... before, Next, I'll ...
+S: One hundred days ago, I recorded two minutes and wanted to delete it. Today, I'm glad that I kept it. I couldn't tell a story before. Now I can. I still make mistakes, and I always will, in every language I speak. The difference is that I keep talking. Next, I'll use this voice to get the job I want.
+T: Introduce yourself one last time, then say what you are proud of.
+C: Are you fluent now? | If people understand you and you don't stop, you're fluent enough to work. The rest comes from using it.
+R: own

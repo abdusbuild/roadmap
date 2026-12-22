@@ -1,0 +1,239 @@
+SELECT and WHERE|Show the name and city of customers who live in Delhi.
+SELECT name, city FROM customers WHERE city = 'Delhi';
+Text goes in single quotes. Double quotes mean a column or table name.
+===
+Sorting|List products from most expensive to cheapest: name and price.
+SELECT name, price FROM products ORDER BY price DESC;
+Without ORDER BY the database may return rows in any order. Never rely on it.
+===
+Missing values|Which customers have no email? Show the name.
+SELECT name FROM customers WHERE email IS NULL;
+`email = NULL` returns nothing, because comparing with NULL is never true.
+===
+Ranges|Show the name and salary of employees who earn from 80000 to 180000, both included.
+SELECT name, salary FROM employees WHERE salary BETWEEN 80000 AND 180000;
+BETWEEN includes both ends. For timestamps, prefer `>= start AND < next_day`.
+===
+DISTINCT|List the different cities customers come from, in alphabetical order.
+SELECT DISTINCT city FROM customers ORDER BY city;
+DISTINCT works on the whole selected row, not only on the first column.
+===
+Patterns|Find customers whose name contains the letter "a" anywhere, in capital or small form.
+SELECT name FROM customers WHERE LOWER(name) LIKE '%a%';
+`%` means any text, `_` means one character. PostgreSQL also has ILIKE.
+===
+Top N|Show the 3 highest paid employees: name and salary. On equal salary, sort by name.
+SELECT name, salary FROM employees ORDER BY salary DESC, name LIMIT 3;
+Always add a second sort column, or ties come back in a random order.
+===
+COUNT|In one row, show the number of customers and the number who gave an email.
+SELECT COUNT(*) AS total, COUNT(email) AS with_email FROM customers;
+`COUNT(*)` counts rows. `COUNT(email)` skips NULLs.
+===
+GROUP BY|How many customers are in each city? Show city and count.
+SELECT city, COUNT(*) AS customers FROM customers GROUP BY city;
+Every selected column must be grouped or inside an aggregate.
+===
+SUM with a filter|Total amount of paid orders for each customer id.
+SELECT customer_id, SUM(amount) AS spent FROM orders WHERE status = 'paid' GROUP BY customer_id;
+WHERE removes unpaid orders before the groups are made.
+===
+HAVING|Which customer ids have made at least 3 orders of any status? Show the id and the count.
+SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id HAVING COUNT(*) >= 3;
+The condition is about the group, so it belongs in HAVING.
+===
+INNER JOIN|Show each order id with the customer's name.
+SELECT o.id, c.name FROM orders o JOIN customers c ON c.id = o.customer_id;
+`JOIN` alone means INNER JOIN. Short aliases keep it readable.
+===
+LEFT JOIN|Show every employee with the department name, including employees who have none.
+SELECT e.name, d.name AS department FROM employees e LEFT JOIN departments d ON d.id = e.dept_id;
+Imran has no department. An INNER JOIN would drop him silently.
+===
+Rows with no match|Which customers have never placed an order? Show the name.
+SELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;
+This is called an anti join. NOT EXISTS is an equally good answer.
+===
+Self join|Show each employee and their manager's name. Include the person with no manager.
+SELECT e.name, m.name AS manager FROM employees e LEFT JOIN employees m ON m.id = e.manager_id;
+Use the same table twice with two aliases and think of them as two tables.
+===
+Classic: earns more than the manager|Create the query that would find employees who earn more than their manager. Show the name.
+SELECT e.name FROM employees e JOIN employees m ON m.id = e.manager_id WHERE e.salary > m.salary;
+Tara earns 62000 and her manager Dev earns 60000, so she is the only one.
+===
+Three tables|Show order id, product name and quantity for every line of every paid order.
+SELECT o.id, p.name, i.qty FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE o.status = 'paid';
+Join one table at a time, and say what one row means after each step.
+===
+Count including zero|Number of orders for every customer, including those with 0. Show name and count.
+SELECT c.name, COUNT(o.id) AS orders FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.id, c.name;
+`COUNT(*)` would give 1 for customers with no orders.
+===
+Never sold|Which products do not appear in any order? Show the name.
+SELECT p.name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items i WHERE i.product_id = p.id);
+NOT EXISTS is safe when NULLs are present; NOT IN is not.
+===
+Classic: second highest salary|Find the second highest different salary. Use one column named salary.
+SELECT MAX(salary) AS salary FROM employees WHERE salary < (SELECT MAX(salary) FROM employees);
+It gives NULL when there is no second value. Two people earn 180000, so ask how ties should count.
+===
+Above average|Employees who earn more than the company average: name and salary.
+SELECT name, salary FROM employees WHERE salary > (SELECT AVG(salary) FROM employees);
+You cannot write `WHERE salary > AVG(salary)`: WHERE runs before aggregates exist.
+===
+Duplicates|Which emails are used by more than one customer? Show the email and the count.
+SELECT email, COUNT(*) AS times FROM customers WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*) > 1;
+GROUP BY puts all NULLs into one group, so filter them first.
+===
+Highest per group|The highest salary in each department: department name and salary.
+SELECT d.name, MAX(e.salary) AS top_salary FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.id, d.name;
+Legal has no employees, so an INNER JOIN leaves it out. Say that out loud.
+===
+Highest per group, with the person|Who earns the most in each department? Show department, employee and salary, and keep ties.
+SELECT d.name AS department, e.name, e.salary FROM employees e JOIN departments d ON d.id = e.dept_id WHERE e.salary = (SELECT MAX(x.salary) FROM employees x WHERE x.dept_id = e.dept_id);
+Selecting `e.name` next to MAX with a GROUP BY is the usual mistake. PostgreSQL refuses it.
+===
+CASE|Label each product: 'cheap' under 700, 'medium' from 700 to 1500, else 'costly'. Show name and label.
+SELECT name, CASE WHEN price < 700 THEN 'cheap' WHEN price <= 1500 THEN 'medium' ELSE 'costly' END AS label FROM products;
+CASE stops at the first true condition, so order matters.
+===
+Conditional counting|In one row, count the paid, pending and cancelled orders.
+SELECT SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid, SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled FROM orders;
+This turns rows into columns, also called a pivot. PostgreSQL also has FILTER.
+===
+Monthly report|Paid revenue per month. Show the month as YYYY-MM and the revenue, in order.
+SELECT SUBSTR(CAST(order_date AS TEXT), 1, 7) AS month, SUM(amount) AS revenue FROM orders WHERE status = 'paid' GROUP BY SUBSTR(CAST(order_date AS TEXT), 1, 7) ORDER BY month;
+This form runs in many databases. In PostgreSQL you would write `date_trunc('month', order_date)`.
+===
+COALESCE|Total paid amount for every customer, with 0 instead of NULL. Show name and total.
+SELECT c.name, COALESCE(SUM(o.amount), 0) AS total FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid' GROUP BY c.id, c.name;
+The status test is in ON. In WHERE it would remove customers with no paid orders.
+===
+CTE|Using a CTE, find customers whose paid total is above the average paid total. Show name and spent.
+WITH t AS (SELECT customer_id, SUM(amount) AS spent FROM orders WHERE status = 'paid' GROUP BY customer_id) SELECT c.name, t.spent FROM t JOIN customers c ON c.id = t.customer_id WHERE t.spent > (SELECT AVG(spent) FROM t);
+A CTE can be used twice, here for the rows and for the average.
+===
+Department average|Employees who earn more than the average of their own department: name and salary.
+WITH d AS (SELECT dept_id, AVG(salary) AS a FROM employees GROUP BY dept_id) SELECT e.name, e.salary FROM employees e JOIN d ON d.dept_id = e.dept_id WHERE e.salary > d.a;
+A window version is `AVG(salary) OVER (PARTITION BY dept_id)` inside a CTE.
+===
+ROW_NUMBER|Number each customer's orders from oldest to newest: customer_id, order id and number.
+SELECT customer_id, id, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date, id) AS n FROM orders;
+PARTITION BY restarts the numbering for each customer.
+===
+First order|The first order of each customer: customer_id, order id and date.
+WITH r AS (SELECT o.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date, id) AS n FROM orders o) SELECT customer_id, id, order_date FROM r WHERE n = 1;
+You cannot filter on a window function in WHERE directly, so use a CTE.
+===
+RANK or DENSE_RANK|Show name, salary, RANK and DENSE_RANK by salary, highest first.
+SELECT name, salary, RANK() OVER (ORDER BY salary DESC) AS rnk, DENSE_RANK() OVER (ORDER BY salary DESC) AS dense FROM employees;
+After two people at rank 2, RANK gives 4 and DENSE_RANK gives 3.
+===
+Classic: Nth highest|Find the third highest different salary with a window function. One column named salary.
+WITH r AS (SELECT DISTINCT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS k FROM employees) SELECT salary FROM r WHERE k = 3;
+Change 3 to N for any position. DISTINCT avoids showing the same salary twice.
+===
+Classic: top 2 per department|The two highest different salaries in each department, with names: dept_id, name, salary.
+WITH r AS (SELECT dept_id, name, salary, DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS k FROM employees WHERE dept_id IS NOT NULL) SELECT dept_id, name, salary FROM r WHERE k <= 2;
+Use ROW_NUMBER instead if they want exactly two people per department.
+===
+Running total|Paid orders by date with a running total: id, order_date, amount, running.
+SELECT id, order_date, amount, SUM(amount) OVER (ORDER BY order_date, id) AS running FROM orders WHERE status = 'paid' ORDER BY order_date, id;
+Without `id` in the window, two orders on the same date would show the same total.
+===
+LAG|For customer 1, show each order's id, amount and the difference from the order before.
+SELECT id, amount, amount - LAG(amount) OVER (ORDER BY order_date, id) AS diff FROM orders WHERE customer_id = 1 ORDER BY order_date, id;
+The first row has no earlier one, so LAG gives NULL. `LAG(amount, 1, 0)` sets a default.
+===
+Month over month|Paid revenue per month and the change from the month before: month, revenue, change.
+WITH m AS (SELECT SUBSTR(CAST(order_date AS TEXT), 1, 7) AS month, SUM(amount) AS revenue FROM orders WHERE status = 'paid' GROUP BY SUBSTR(CAST(order_date AS TEXT), 1, 7)) SELECT month, revenue, revenue - LAG(revenue) OVER (ORDER BY month) AS change FROM m ORDER BY month;
+Aggregate first in a CTE, then apply the window. If a month has no orders it is missing: mention that.
+===
+Percent of total|Each product category's share of all units sold, as a percent with one decimal: category and pct.
+SELECT p.category, ROUND(100.0 * SUM(i.qty) / (SELECT SUM(qty) FROM order_items), 1) AS pct FROM order_items i JOIN products p ON p.id = i.product_id GROUP BY p.category;
+`100.0` avoids integer division, which would cut off the decimals.
+===
+Best seller|The product with the most units sold in paid orders: name and units. Keep ties.
+WITH s AS (SELECT p.name, SUM(i.qty) AS units FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE o.status = 'paid' GROUP BY p.id, p.name) SELECT name, units FROM s WHERE units = (SELECT MAX(units) FROM s);
+LIMIT 1 would hide a tie. Ask which behaviour they want.
+===
+Bought both|Names of customers who ordered both 'Keyboard' and 'Mouse' at any time, in any order status.
+SELECT c.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE p.name IN ('Keyboard', 'Mouse') GROUP BY c.id, c.name HAVING COUNT(DISTINCT p.name) = 2;
+`p.name = 'Keyboard' AND p.name = 'Mouse'` can never be true for one row.
+===
+Bought every one|Names of customers who ordered every product in the 'Books' category.
+SELECT c.name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM products p WHERE p.category = 'Books' AND NOT EXISTS (SELECT 1 FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.customer_id = c.id AND i.product_id = p.id));
+Read it as: there is no book that this customer has not ordered.
+===
+Repeat buyers|What percent of customers with a paid order have two or more? One column, pct, with one decimal.
+WITH t AS (SELECT customer_id, COUNT(*) AS n FROM orders WHERE status = 'paid' GROUP BY customer_id) SELECT ROUND(100.0 * SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct FROM t;
+State the definition first: percent of buyers, not of all customers.
+===
+UNION|One list of all names: customers and employees, with a column saying which. Columns: name and kind.
+SELECT name, 'customer' AS kind FROM customers UNION ALL SELECT name, 'employee' FROM employees;
+UNION removes duplicates and costs a sort or hash. UNION ALL keeps all rows and is faster.
+===
+Org chart|Show every employee's level: 1 for the top, 2 for those who report to the top, and so on. Name and level.
+WITH RECURSIVE t AS (SELECT id, name, 1 AS level FROM employees WHERE manager_id IS NULL UNION ALL SELECT e.id, e.name, t.level + 1 FROM employees e JOIN t ON e.manager_id = t.id) SELECT name, level FROM t;
+The first part is the start. The second part repeats until it finds no new rows.
+===
+Generate rows|Make a list of the numbers 1 to 10 without using any table. Column: n.
+WITH RECURSIVE t AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM t WHERE n < 10) SELECT n FROM t;
+PostgreSQL has `generate_series(1, 10)`. The same idea fills missing days in a report.
+===
+Classic: consecutive days|Which customers logged in on at least 3 days in a row? Show customer_id once.
+SELECT DISTINCT a.customer_id FROM logins a JOIN logins b ON b.customer_id = a.customer_id AND b.day > a.day JOIN logins c ON c.customer_id = a.customer_id AND c.day > b.day WHERE CAST(SUBSTR(CAST(b.day AS TEXT), 9, 2) AS INT) = CAST(SUBSTR(CAST(a.day AS TEXT), 9, 2) AS INT) + 1 AND CAST(SUBSTR(CAST(c.day AS TEXT), 9, 2) AS INT) = CAST(SUBSTR(CAST(a.day AS TEXT), 9, 2) AS INT) + 2;
+This text version works here because all days are in one month. In PostgreSQL write `b.day = a.day + 1 AND c.day = a.day + 2`.
+===
+Classic: gaps and islands|Find login streaks. For each customer and streak, show customer_id, streak length. Use day-of-month minus ROW_NUMBER.
+WITH x AS (SELECT customer_id, CAST(SUBSTR(CAST(day AS TEXT), 9, 2) AS INT) - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day) AS grp FROM logins) SELECT customer_id, COUNT(*) AS streak FROM x GROUP BY customer_id, grp;
+In a run of days, day minus row number stays the same. In PostgreSQL: `day - (ROW_NUMBER() OVER (...))::int`.
+===
+Longest streak|Each customer's longest login streak: customer_id and longest.
+WITH x AS (SELECT customer_id, CAST(SUBSTR(CAST(day AS TEXT), 9, 2) AS INT) - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day) AS grp FROM logins), s AS (SELECT customer_id, grp, COUNT(*) AS n FROM x GROUP BY customer_id, grp) SELECT customer_id, MAX(n) AS longest FROM s GROUP BY customer_id;
+Yesterday's query plus one more step. Hard questions are often easy ones stacked.
+===
+Joining multiplies rows|A colleague joins orders to order_items and sums `orders.amount`. The total is too big. Write the right total of paid orders that contain product 3. One column: total.
+SELECT SUM(o.amount) AS total FROM orders o WHERE o.status = 'paid' AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND i.product_id = 3);
+An order with three lines appears three times after the join. EXISTS tests without multiplying.
+===
+Check the data|Do the orders' amounts match their items? Show id, amount and calculated for each order that does not match.
+SELECT o.id, o.amount, SUM(i.qty * p.price) AS calculated FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id GROUP BY o.id, o.amount HAVING SUM(i.qty * p.price) <> o.amount;
+No rows means the data is right. Checks like this find real bugs in production.
+===
+Delete duplicates|Show the ids you would delete to keep only the oldest customer for each repeated email. One column: id.
+SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY id) AS n FROM customers WHERE email IS NOT NULL) x WHERE n > 1;
+Always run the SELECT first, then put it inside `DELETE ... WHERE id IN (...)`.
+===
+Latest status|For each customer with orders, show the status of the newest order: customer_id and status.
+WITH r AS (SELECT customer_id, status, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date DESC, id DESC) AS n FROM orders) SELECT customer_id, status FROM r WHERE n = 1;
+PostgreSQL shortcut: `SELECT DISTINCT ON (customer_id) ... ORDER BY customer_id, order_date DESC`.
+===
+Average of the last 3|For paid orders by date, show id and the average of this order and the two before, rounded to a whole number. Columns: id, avg3.
+SELECT id, ROUND(AVG(amount) OVER (ORDER BY order_date, id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)) AS avg3 FROM orders WHERE status = 'paid' ORDER BY order_date, id;
+The first two rows average fewer values. This is called a moving average.
+===
+Biggest gap|For each customer with paid orders, the biggest single paid order and its share of their paid total in percent (no decimals): customer_id, biggest, pct.
+SELECT customer_id, MAX(amount) AS biggest, ROUND(100.0 * MAX(amount) / SUM(amount)) AS pct FROM orders WHERE status = 'paid' GROUP BY customer_id;
+You can combine aggregates in one expression.
+===
+Median|Find the median salary (the middle value; average of the two middle ones if even). One column: median.
+WITH r AS (SELECT salary, ROW_NUMBER() OVER (ORDER BY salary) AS n, COUNT(*) OVER () AS c FROM employees) SELECT AVG(salary) AS median FROM r WHERE n IN ((c + 1) / 2, (c + 2) / 2);
+Integer division picks the right rows. PostgreSQL also has `percentile_cont(0.5) WITHIN GROUP (ORDER BY salary)`.
+===
+New or returning|For each month, count paid orders that were the customer's first paid order and those that were not: month, first_orders, repeat_orders.
+WITH r AS (SELECT SUBSTR(CAST(order_date AS TEXT), 1, 7) AS month, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date, id) AS n FROM orders WHERE status = 'paid') SELECT month, SUM(CASE WHEN n = 1 THEN 1 ELSE 0 END) AS first_orders, SUM(CASE WHEN n > 1 THEN 1 ELSE 0 END) AS repeat_orders FROM r GROUP BY month ORDER BY month;
+Number the orders first, then count by month. Founders ask for this report all the time.
+===
+Conversion|Of the customers who joined in each month, how many ever placed a paid order? Columns: month, joined, buyers.
+SELECT SUBSTR(CAST(c.joined_on AS TEXT), 1, 7) AS month, COUNT(*) AS joined, SUM(CASE WHEN EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'paid') THEN 1 ELSE 0 END) AS buyers FROM customers c GROUP BY SUBSTR(CAST(c.joined_on AS TEXT), 1, 7) ORDER BY month;
+EXISTS keeps one row per customer, so `joined` stays correct. This is a simple cohort report.
+===
+Bought together|Which pairs of products appear in the same order? Show both names once per pair, with the count: a, b, times.
+SELECT p1.name AS a, p2.name AS b, COUNT(*) AS times FROM order_items x JOIN order_items y ON y.order_id = x.order_id AND x.product_id < y.product_id JOIN products p1 ON p1.id = x.product_id JOIN products p2 ON p2.id = y.product_id GROUP BY p1.name, p2.name;
+`<` instead of `<>` keeps each pair once and never pairs a product with itself.
+===
+Final boss|For each city: number of customers, paid revenue, and the name of the top paying customer. Skip cities with no paid revenue. Columns: city, customers, revenue, top_customer.
+WITH t AS (SELECT c.id, c.city, c.name, COALESCE(SUM(o.amount), 0) AS spent FROM customers c LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid' GROUP BY c.id, c.city, c.name), r AS (SELECT t.*, ROW_NUMBER() OVER (PARTITION BY city ORDER BY spent DESC, id) AS n FROM t) SELECT city, COUNT(*) AS customers, SUM(spent) AS revenue, MAX(CASE WHEN n = 1 THEN name END) AS top_customer FROM r GROUP BY city HAVING SUM(spent) > 0;
+Every part of this is something you have already practised. If you can build it step by step, you are ready.

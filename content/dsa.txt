@@ -1,0 +1,1476 @@
+Two Sum|Hashing|Easy|twoSum(nums, target)
+S: You get an array of numbers and a target. Return the positions of the two different elements that add up to the target. Exactly one answer exists.
+H: For each number, which partner would complete the target?|Remember the numbers you have already passed, with their positions, in a Map.
+E: Walk once. Before storing a number, check whether its partner is already in the Map. Checking first stops you from using the same element twice.
+O: O(n) time, O(n) space
+C:
+function twoSum(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(nums[i], i);
+  }
+  return [];
+}
+T: twoSum([2,7,11,15],9) => [0,1]
+T: twoSum([3,3],6) => [0,1]
+T: twoSum([-1,4,5,2],1) => [0,3]
+===
+Valid Anagram|Hashing|Easy|isAnagram(s, t)
+S: Return true if the second string uses exactly the same letters as the first, the same number of times, in any order.
+H: Different lengths can never match.|Count letters up for one string and down for the other.
+E: Add one per letter of `s`, subtract one per letter of `t`. If a count goes below zero, `t` has a letter that `s` does not.
+O: O(n) time, O(k) space for k different letters
+C:
+function isAnagram(s, t) {
+  if (s.length !== t.length) return false;
+  const count = {};
+  for (const c of s) count[c] = (count[c] || 0) + 1;
+  for (const c of t) {
+    if (!count[c]) return false;
+    count[c]--;
+  }
+  return true;
+}
+T: isAnagram("listen","silent") => true
+T: isAnagram("rat","car") => false
+T: isAnagram("aab","abb") => false
+===
+Contains Duplicate|Hashing|Easy|hasDuplicate(nums)
+S: Return true if any value appears at least twice in the array.
+H: Sorting works in O(n log n). Can you do better with memory?|A Set answers "have I seen this?" in constant time.
+E: Add values to a Set and stop at the first one already inside. Stopping early beats building the full Set when a duplicate comes early.
+O: O(n) time, O(n) space
+C:
+function hasDuplicate(nums) {
+  const seen = new Set();
+  for (const n of nums) {
+    if (seen.has(n)) return true;
+    seen.add(n);
+  }
+  return false;
+}
+T: hasDuplicate([1,2,3,1]) => true
+T: hasDuplicate([1,2,3]) => false
+T: hasDuplicate([]) => false
+===
+Best Time to Buy and Sell Stock|Greedy scan|Easy|maxProfit(prices)
+S: `prices[i]` is a share's price on day i. Buy on one day and sell on a later day. Return the best profit, or 0 if no profit is possible.
+H: For each selling day, which buying day is best?|You only need the lowest price seen so far.
+E: Keep the lowest price up to today. Today's best profit is today's price minus that low. Track the maximum.
+O: O(n) time, O(1) space
+C:
+function maxProfit(prices) {
+  let low = Infinity, best = 0;
+  for (const p of prices) {
+    low = Math.min(low, p);
+    best = Math.max(best, p - low);
+  }
+  return best;
+}
+T: maxProfit([7,1,5,3,6,4]) => 5
+T: maxProfit([7,6,4,3]) => 0
+T: maxProfit([2,9,1,3]) => 7
+===
+Maximum Subarray (Kadane)|Kadane / DP|Medium|maxSubArray(nums)
+S: Find the largest sum of any continuous, non-empty part of the array.
+H: At each number you have two choices: extend the previous part or start fresh here.|A negative running sum never helps what comes next.
+E: `cur` is the best sum ending exactly here: either the number alone or the number plus the previous `cur`. The answer is the best `cur` seen.
+O: O(n) time, O(1) space
+C:
+function maxSubArray(nums) {
+  let cur = nums[0], best = nums[0];
+  for (let i = 1; i < nums.length; i++) {
+    cur = Math.max(nums[i], cur + nums[i]);
+    best = Math.max(best, cur);
+  }
+  return best;
+}
+T: maxSubArray([-2,1,-3,4,-1,2,1,-5,4]) => 6
+T: maxSubArray([-3,-1,-2]) => -1
+T: maxSubArray([5]) => 5
+===
+Move Zeroes|Two pointers|Easy|moveZeroes(nums)
+S: Move every 0 to the end of the array, keeping the order of the other numbers. Change the array in place and return it.
+H: Keep a pointer to the next place for a non-zero number.|Swapping handles the zeroes for you.
+E: `w` marks the write position. Each non-zero number swaps into `w`, then `w` moves on. Everything before `w` is always non-zero and in order.
+O: O(n) time, O(1) space
+C:
+function moveZeroes(nums) {
+  let w = 0;
+  for (let r = 0; r < nums.length; r++) {
+    if (nums[r] !== 0) {
+      [nums[w], nums[r]] = [nums[r], nums[w]];
+      w++;
+    }
+  }
+  return nums;
+}
+T: moveZeroes([0,1,0,3,12]) => [1,3,12,0,0]
+T: moveZeroes([0,0]) => [0,0]
+T: moveZeroes([4,5]) => [4,5]
+===
+Product of Array Except Self|Prefix / suffix|Medium|productExceptSelf(nums)
+S: Return an array where position i holds the product of all numbers except `nums[i]`. Do not use division.
+H: The answer at i is (product of everything left) x (product of everything right).|Do one pass from each side.
+E: The first pass stores the product of all numbers to the left. The second pass, from the right, multiplies in the product of all numbers to the right.
+O: O(n) time, O(1) extra space
+C:
+function productExceptSelf(nums) {
+  const out = new Array(nums.length).fill(1);
+  let left = 1;
+  for (let i = 0; i < nums.length; i++) { out[i] = left; left *= nums[i]; }
+  let right = 1;
+  for (let i = nums.length - 1; i >= 0; i--) { out[i] *= right; right *= nums[i]; }
+  return out;
+}
+T: productExceptSelf([1,2,3,4]) => [24,12,8,6]
+T: productExceptSelf([2,0,3]) => [0,6,0]
+T: productExceptSelf([5,2]) => [2,5]
+===
+Majority Element|Boyer-Moore voting|Easy|majority(nums)
+S: One value appears more than half the time. Find it. Try to use constant memory.
+H: A Map of counts works. Say that first.|Pair each majority vote with a different value: some majority votes always survive.
+E: Keep a candidate and a count. The same value adds one, a different value removes one. At zero, take the next value as candidate. The true majority cannot be fully cancelled.
+O: O(n) time, O(1) space
+C:
+function majority(nums) {
+  let cand = null, count = 0;
+  for (const n of nums) {
+    if (count === 0) cand = n;
+    count += n === cand ? 1 : -1;
+  }
+  return cand;
+}
+T: majority([2,2,1,1,1,2,2]) => 2
+T: majority([3,3,4]) => 3
+T: majority([9]) => 9
+===
+Group Anagrams|Hashing|Medium|groupAnagrams(words)
+S: Put words made of the same letters into the same group. Return all groups in any order.
+H: All anagrams need one shared key.|Sorted letters make a good key.
+E: Sort each word's letters to get its key, and collect words by key in a Map. A 26-number count can replace sorting for long words.
+O: O(n x k log k) time for n words of length k
+C:
+function groupAnagrams(words) {
+  const groups = new Map();
+  for (const w of words) {
+    const key = [...w].sort().join("");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(w);
+  }
+  return [...groups.values()];
+}
+T: deepSort(groupAnagrams(["eat","tea","tan","ate","nat","bat"])) => [["ate","eat","tea"],["bat"],["nat","tan"]]
+T: groupAnagrams([""]) => [[""]]
+===
+Top K Frequent Elements|Bucket sort / heap|Medium|topK(nums, k)
+S: Return the k values that appear most often, in any order.
+H: Count first.|A count can never be bigger than n, so counts can be array positions.
+E: Count with a Map. Put each value in a bucket at index = its count. Read buckets from the highest until you have k values. No sorting needed.
+O: O(n) time, O(n) space
+C:
+function topK(nums, k) {
+  const count = new Map();
+  for (const n of nums) count.set(n, (count.get(n) || 0) + 1);
+  const buckets = Array.from({ length: nums.length + 1 }, () => []);
+  for (const [v, c] of count) buckets[c].push(v);
+  const out = [];
+  for (let c = buckets.length - 1; c > 0 && out.length < k; c--) out.push(...buckets[c]);
+  return out.slice(0, k);
+}
+T: deepSort(topK([1,1,1,2,2,3],2)) => [1,2]
+T: topK([7],1) => [7]
+T: topK([4,4,5],1) => [4]
+===
+Longest Consecutive Sequence|Hashing|Medium|longestRun(nums)
+S: Find the length of the longest run of consecutive numbers (like 4,5,6,7) that can be made from an unsorted array. Aim for O(n).
+H: Put everything in a Set.|Only start counting from a number with no left neighbour.
+E: If `n - 1` is in the Set, n is not the start of a run, so skip it. From each real start, count upward. Each number is visited at most twice.
+O: O(n) time, O(n) space
+C:
+function longestRun(nums) {
+  const set = new Set(nums);
+  let best = 0;
+  for (const n of set) {
+    if (set.has(n - 1)) continue;
+    let len = 1;
+    while (set.has(n + len)) len++;
+    best = Math.max(best, len);
+  }
+  return best;
+}
+T: longestRun([100,4,200,1,3,2]) => 4
+T: longestRun([]) => 0
+T: longestRun([1,2,2,3]) => 3
+===
+Subarray Sum Equals K|Prefix sum + hashing|Medium|subarraySum(nums, k)
+S: Count how many continuous parts of the array add up to exactly k. Numbers can be negative.
+H: A sliding window fails with negative numbers. Why?|sum(i..j) = prefix(j) - prefix(i-1). So look for an old prefix equal to `prefix - k`.
+E: Keep a running sum and a Map of how often each running sum has appeared. Every earlier prefix equal to `sum - k` gives one valid part. Start with prefix 0 seen once.
+O: O(n) time, O(n) space
+C:
+function subarraySum(nums, k) {
+  const seen = new Map([[0, 1]]);
+  let sum = 0, count = 0;
+  for (const n of nums) {
+    sum += n;
+    count += seen.get(sum - k) || 0;
+    seen.set(sum, (seen.get(sum) || 0) + 1);
+  }
+  return count;
+}
+T: subarraySum([1,1,1],2) => 2
+T: subarraySum([1,2,3],3) => 2
+T: subarraySum([1,-1,0],0) => 3
+===
+Sort Colors (0, 1, 2)|Dutch national flag|Medium|sortColors(nums)
+S: The array holds only 0, 1 and 2. Sort it in place in one pass without the built-in sort. Return it.
+H: Use three areas: 0s at the front, 2s at the back, 1s between.|After swapping with the back, check the new middle value again.
+E: `lo` is where the next 0 goes, `hi` where the next 2 goes, `mid` scans. A 0 swaps to the front, a 2 to the back. `mid` does not move after a back swap, because that value is new.
+O: O(n) time, O(1) space
+C:
+function sortColors(nums) {
+  let lo = 0, mid = 0, hi = nums.length - 1;
+  while (mid <= hi) {
+    if (nums[mid] === 0) {
+      [nums[lo], nums[mid]] = [nums[mid], nums[lo]];
+      lo++; mid++;
+    } else if (nums[mid] === 2) {
+      [nums[mid], nums[hi]] = [nums[hi], nums[mid]];
+      hi--;
+    } else mid++;
+  }
+  return nums;
+}
+T: sortColors([2,0,2,1,1,0]) => [0,0,1,1,2,2]
+T: sortColors([2,0,1]) => [0,1,2]
+T: sortColors([1]) => [1]
+===
+Valid Palindrome|Two pointers|Easy|isPalindrome(s)
+S: Ignoring case and everything except letters and digits, does the text read the same both ways?
+H: Clean and reverse works but uses extra memory.|Move two pointers inward and skip unwanted characters.
+E: Compare characters from both ends, skipping anything that is not a letter or digit. The first mismatch means false.
+O: O(n) time, O(1) space
+C:
+function isPalindrome(s) {
+  const ok = (c) => /[a-z0-9]/i.test(c);
+  let l = 0, r = s.length - 1;
+  while (l < r) {
+    if (!ok(s[l])) l++;
+    else if (!ok(s[r])) r--;
+    else {
+      if (s[l].toLowerCase() !== s[r].toLowerCase()) return false;
+      l++; r--;
+    }
+  }
+  return true;
+}
+T: isPalindrome("Never odd, or even!") => true
+T: isPalindrome("hello") => false
+T: isPalindrome(" ") => true
+===
+Two Sum in a Sorted Array|Two pointers|Medium|twoSumSorted(nums, target)
+S: The array is sorted. Return the 1-based positions of the two numbers that add up to the target, using constant memory.
+H: Start with the smallest and the largest.|If the sum is too big, which pointer must move?
+E: Too small: move the left pointer up. Too big: move the right pointer down. Sorting guarantees that no skipped pair could have worked.
+O: O(n) time, O(1) space
+C:
+function twoSumSorted(nums, target) {
+  let l = 0, r = nums.length - 1;
+  while (l < r) {
+    const sum = nums[l] + nums[r];
+    if (sum === target) return [l + 1, r + 1];
+    if (sum < target) l++; else r--;
+  }
+  return [];
+}
+T: twoSumSorted([2,7,11,15],9) => [1,2]
+T: twoSumSorted([-3,0,4,6],3) => [1,4]
+===
+3Sum|Two pointers|Medium|threeSum(nums)
+S: Find all different triplets that add up to zero. No repeated triplets.
+H: Sort. Fix one number and solve two sum for the rest.|Skip equal neighbours to avoid repeats.
+E: After sorting, for each first number run two pointers over the rest. Skip a first number equal to the previous one, and after each hit skip equal left values.
+O: O(n²) time, O(1) extra space apart from the sort
+C:
+function threeSum(nums) {
+  nums.sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < nums.length - 2 && nums[i] <= 0; i++) {
+    if (i > 0 && nums[i] === nums[i - 1]) continue;
+    let l = i + 1, r = nums.length - 1;
+    while (l < r) {
+      const sum = nums[i] + nums[l] + nums[r];
+      if (sum < 0) l++;
+      else if (sum > 0) r--;
+      else {
+        out.push([nums[i], nums[l], nums[r]]);
+        l++; r--;
+        while (l < r && nums[l] === nums[l - 1]) l++;
+      }
+    }
+  }
+  return out;
+}
+T: deepSort(threeSum([-1,0,1,2,-1,-4])) => deepSort([[-1,-1,2],[-1,0,1]])
+T: threeSum([0,0,0,0]) => [[0,0,0]]
+T: threeSum([1,2,3]) => []
+===
+Container With Most Water|Two pointers|Medium|maxArea(h)
+S: Each number is the height of a vertical line. Pick two lines so that the water between them is the most. Return that area.
+H: Area = distance x the shorter line.|Moving the taller line can never help. Why?
+E: Start at both ends for the greatest width. The shorter line limits the area, so keeping it with less width can only be worse. Move the shorter one.
+O: O(n) time, O(1) space
+C:
+function maxArea(h) {
+  let l = 0, r = h.length - 1, best = 0;
+  while (l < r) {
+    best = Math.max(best, (r - l) * Math.min(h[l], h[r]));
+    if (h[l] < h[r]) l++; else r--;
+  }
+  return best;
+}
+T: maxArea([1,8,6,2,5,4,8,3,7]) => 49
+T: maxArea([1,1]) => 1
+===
+Remove Duplicates From a Sorted Array|Two pointers|Easy|removeDuplicates(nums)
+S: The array is sorted. Change it in place so the different values come first, once each. Return how many there are.
+H: Equal values sit next to each other.|Keep a write position and compare with the last written value.
+E: Write a value only when it differs from the last one written.
+O: O(n) time, O(1) space
+C:
+function removeDuplicates(nums) {
+  let w = 0;
+  for (const n of nums) {
+    if (w === 0 || n !== nums[w - 1]) nums[w++] = n;
+  }
+  return w;
+}
+T: removeDuplicates([1,1,2]) => 2
+T: (a=>a.slice(0,removeDuplicates(a)))([0,0,1,1,2,3,3]) => [0,1,2,3]
+T: removeDuplicates([]) => 0
+===
+Longest Substring Without Repeating Characters|Sliding window|Medium|longestUnique(s)
+S: Return the length of the longest continuous piece of the text with no repeated character.
+H: Grow a window to the right. What must you do when a character repeats?|Remember the last position of each character and jump.
+E: When a character was last seen inside the window, move the left edge to just after it. The check `>= left` ignores old positions outside the window.
+O: O(n) time, O(k) space
+C:
+function longestUnique(s) {
+  const last = new Map();
+  let left = 0, best = 0;
+  for (let r = 0; r < s.length; r++) {
+    if (last.has(s[r]) && last.get(s[r]) >= left) left = last.get(s[r]) + 1;
+    last.set(s[r], r);
+    best = Math.max(best, r - left + 1);
+  }
+  return best;
+}
+T: longestUnique("abcabcbb") => 3
+T: longestUnique("bbbb") => 1
+T: longestUnique("abba") => 2
+T: longestUnique("") => 0
+===
+Longest Repeating Character Replacement|Sliding window|Medium|characterReplacement(s, k)
+S: You may change at most k letters. Return the length of the longest piece you can make with a single repeated letter.
+H: In a window, how many letters must change?|length - (count of the most common letter).
+E: Grow to the right. If the letters to change are more than k, move the left edge by one. `most` never needs lowering, because only a bigger value can improve the answer.
+O: O(n) time, O(26) space
+C:
+function characterReplacement(s, k) {
+  const count = {};
+  let left = 0, most = 0, best = 0;
+  for (let r = 0; r < s.length; r++) {
+    count[s[r]] = (count[s[r]] || 0) + 1;
+    most = Math.max(most, count[s[r]]);
+    if (r - left + 1 - most > k) {
+      count[s[left]]--;
+      left++;
+    }
+    best = Math.max(best, r - left + 1);
+  }
+  return best;
+}
+T: characterReplacement("ABAB",2) => 4
+T: characterReplacement("AABABBA",1) => 4
+T: characterReplacement("A",0) => 1
+===
+Maximum Sum of a Window of Size K|Sliding window|Easy|maxWindow(nums, k)
+S: Return the largest sum of any k numbers in a row.
+H: Do not add k numbers again for every window.|Add the new one, subtract the one that left.
+E: Sum the first window. Then slide: add the entering number and remove the leaving one.
+O: O(n) time, O(1) space
+C:
+function maxWindow(nums, k) {
+  let sum = 0;
+  for (let i = 0; i < k; i++) sum += nums[i];
+  let best = sum;
+  for (let i = k; i < nums.length; i++) {
+    sum += nums[i] - nums[i - k];
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+T: maxWindow([2,1,5,1,3,2],3) => 9
+T: maxWindow([-1,-2,-3],2) => -3
+T: maxWindow([4],1) => 4
+===
+Minimum Window Substring|Sliding window|Hard|minWindow(s, t)
+S: Find the shortest piece of s that contains every character of t, counting repeats. Return an empty string if none exists.
+H: Grow right until the window is valid, then shrink from the left.|Track how many characters are still missing, not the whole Map.
+E: `need` holds how many of each character are still wanted; negative means extra. `missing` counts total wanted. When it reaches 0 the window is valid, so shrink while saving the shortest.
+O: O(n + m) time, O(k) space
+C:
+function minWindow(s, t) {
+  const need = {};
+  for (const c of t) need[c] = (need[c] || 0) + 1;
+  let missing = t.length, left = 0, start = 0, len = Infinity;
+  for (let r = 0; r < s.length; r++) {
+    if (need[s[r]] > 0) missing--;
+    need[s[r]] = (need[s[r]] || 0) - 1;
+    while (missing === 0) {
+      if (r - left + 1 < len) { len = r - left + 1; start = left; }
+      need[s[left]]++;
+      if (need[s[left]] > 0) missing++;
+      left++;
+    }
+  }
+  return len === Infinity ? "" : s.slice(start, start + len);
+}
+T: minWindow("ADOBECODEBANC","ABC") => "BANC"
+T: minWindow("a","aa") => ""
+T: minWindow("aab","ab") => "ab"
+===
+Permutation in String|Sliding window|Medium|checkInclusion(p, s)
+S: Does s contain any rearrangement of p as a continuous piece?
+H: A rearrangement has the same length and letter counts.|Slide a window of length p over s.
+E: Keep a fixed-size window. `need` tracks remaining counts and `missing` the total. If missing hits 0 at window size, you found one.
+O: O(n) time, O(26) space
+C:
+function checkInclusion(p, s) {
+  const need = {};
+  for (const c of p) need[c] = (need[c] || 0) + 1;
+  let missing = p.length;
+  for (let r = 0; r < s.length; r++) {
+    if (need[s[r]] > 0) missing--;
+    need[s[r]] = (need[s[r]] || 0) - 1;
+    const out = r - p.length;
+    if (out >= 0) {
+      need[s[out]]++;
+      if (need[s[out]] > 0) missing++;
+    }
+    if (missing === 0) return true;
+  }
+  return false;
+}
+T: checkInclusion("ab","eidbaooo") => true
+T: checkInclusion("ab","eidboaoo") => false
+T: checkInclusion("abc","ab") => false
+===
+Valid Parentheses|Stack|Easy|isValid(s)
+S: The text has only the brackets ()[]{}. Return true if every bracket is closed by the right type in the right order.
+H: The last one opened must be the first one closed.|What should be true at the end?
+E: Push opening brackets. A closing bracket must match the top of the stack. At the end the stack must be empty.
+O: O(n) time, O(n) space
+C:
+function isValid(s) {
+  const pair = { ")": "(", "]": "[", "}": "{" };
+  const st = [];
+  for (const c of s) {
+    if (!pair[c]) st.push(c);
+    else if (st.pop() !== pair[c]) return false;
+  }
+  return st.length === 0;
+}
+T: isValid("([]{})") => true
+T: isValid("([)]") => false
+T: isValid("(") => false
+T: isValid("]") => false
+===
+Min Stack|Stack|Medium|class MinStack
+S: Build a class `MinStack` with `push(x)`, `pop()`, `top()` and `getMin()`, each in constant time.
+H: One variable for the minimum breaks after a pop.|Store the minimum at the time of each push.
+E: Each entry keeps its value and the smallest value at or below it. Popping automatically brings back the old minimum.
+O: O(1) per operation, O(n) space
+C:
+class MinStack {
+  constructor() { this.st = []; }
+  push(x) {
+    const min = this.st.length ? Math.min(x, this.getMin()) : x;
+    this.st.push([x, min]);
+  }
+  pop() { this.st.pop(); }
+  top() { return this.st.at(-1)[0]; }
+  getMin() { return this.st.at(-1)[1]; }
+}
+T: (()=>{const s=new MinStack();s.push(3);s.push(1);s.push(2);const a=s.getMin();s.pop();s.pop();return [a,s.getMin(),s.top()]})() => [1,3,3]
+T: (()=>{const s=new MinStack();s.push(1);s.push(1);s.pop();return s.getMin()})() => 1
+===
+Daily Temperatures|Monotonic stack|Medium|dailyTemperatures(t)
+S: For each day, how many days until a warmer one? Use 0 if there is none.
+H: Which days are still waiting for a warmer day?|Keep waiting days on a stack. Their temperatures go down.
+E: The stack holds positions of days without an answer. A warmer day answers every colder day on top. Each day is pushed and popped once.
+O: O(n) time, O(n) space
+C:
+function dailyTemperatures(t) {
+  const out = new Array(t.length).fill(0), st = [];
+  for (let i = 0; i < t.length; i++) {
+    while (st.length && t[i] > t[st.at(-1)]) {
+      const j = st.pop();
+      out[j] = i - j;
+    }
+    st.push(i);
+  }
+  return out;
+}
+T: dailyTemperatures([73,74,75,71,69,72,76,73]) => [1,1,4,2,1,1,0,0]
+T: dailyTemperatures([30,20]) => [0,0]
+===
+Evaluate Reverse Polish Notation|Stack|Medium|evalRPN(tokens)
+S: Work out an expression where the operator comes after its two numbers, such as ["2","1","+","3","*"]. Division drops the decimal part.
+H: Numbers wait until an operator arrives.|Be careful with the order for - and /.
+E: Push numbers. On an operator, the first pop is the right side and the second is the left side. Push the result back.
+O: O(n) time, O(n) space
+C:
+function evalRPN(tokens) {
+  const ops = {
+    "+": (a, b) => a + b, "-": (a, b) => a - b,
+    "*": (a, b) => a * b, "/": (a, b) => Math.trunc(a / b),
+  };
+  const st = [];
+  for (const t of tokens) {
+    if (ops[t]) {
+      const b = st.pop(), a = st.pop();
+      st.push(ops[t](a, b));
+    } else st.push(Number(t));
+  }
+  return st[0];
+}
+T: evalRPN(["2","1","+","3","*"]) => 9
+T: evalRPN(["4","13","5","/","+"]) => 6
+T: evalRPN(["-7","2","/"]) => -3
+===
+Decode String|Stack|Medium|decodeString(s)
+S: `3[ab]` means ab repeated three times, and brackets can be nested. Return the full text.
+H: On `[`, save what you had so far.|On `]`, repeat the current text and join it to the saved text.
+E: Keep the current text and number. `[` pushes both and resets them. `]` pops and builds previous + current x number. Numbers can have several digits.
+O: O(length of the output)
+C:
+function decodeString(s) {
+  const st = [];
+  let cur = "", num = 0;
+  for (const c of s) {
+    if (c >= "0" && c <= "9") num = num * 10 + Number(c);
+    else if (c === "[") { st.push([cur, num]); cur = ""; num = 0; }
+    else if (c === "]") {
+      const [prev, n] = st.pop();
+      cur = prev + cur.repeat(n);
+    } else cur += c;
+  }
+  return cur;
+}
+T: decodeString("3[a]2[bc]") => "aaabcbc"
+T: decodeString("2[a3[c]]x") => "acccacccx"
+T: decodeString("10[z]") => "zzzzzzzzzz"
+===
+Binary Search|Binary search|Easy|search(nums, target)
+S: Find the position of the target in a sorted array, or -1.
+H: Each step should throw away half.|Think about the loop condition when one element is left.
+E: The answer, if any, is always between `lo` and `hi`. Use `<=` so a single element is checked, and always move past `mid`.
+O: O(log n) time, O(1) space
+C:
+function search(nums, target) {
+  let lo = 0, hi = nums.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (nums[mid] === target) return mid;
+    if (nums[mid] < target) lo = mid + 1; else hi = mid - 1;
+  }
+  return -1;
+}
+T: search([-1,0,3,5,9,12],9) => 4
+T: search([1,3],2) => -1
+T: search([],1) => -1
+===
+Search in a Rotated Sorted Array|Binary search|Medium|searchRotated(nums, target)
+S: A sorted array of different numbers was rotated, like [4,5,6,7,0,1,2]. Find the target's position in O(log n), or -1.
+H: At any middle point, at least one half is normally sorted.|Check whether the target lies inside the sorted half.
+E: Compare `nums[lo]` with `nums[mid]` to see which half is sorted. If the target is in that half's range, go there; otherwise go to the other half.
+O: O(log n) time, O(1) space
+C:
+function searchRotated(nums, target) {
+  let lo = 0, hi = nums.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (nums[mid] === target) return mid;
+    if (nums[lo] <= nums[mid]) {
+      if (nums[lo] <= target && target < nums[mid]) hi = mid - 1; else lo = mid + 1;
+    } else {
+      if (nums[mid] < target && target <= nums[hi]) lo = mid + 1; else hi = mid - 1;
+    }
+  }
+  return -1;
+}
+T: searchRotated([4,5,6,7,0,1,2],0) => 4
+T: searchRotated([4,5,6,7,0,1,2],3) => -1
+T: searchRotated([3,1],1) => 1
+===
+Minimum in a Rotated Sorted Array|Binary search|Medium|findMin(nums)
+S: Find the smallest number in a rotated sorted array of different numbers, in O(log n).
+H: Compare the middle with the last element.|If the middle is bigger than the last, where is the drop?
+E: If `nums[mid] > nums[hi]`, the smallest is to the right of mid. Otherwise it is mid or to the left, so keep mid.
+O: O(log n) time, O(1) space
+C:
+function findMin(nums) {
+  let lo = 0, hi = nums.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (nums[mid] > nums[hi]) lo = mid + 1; else hi = mid;
+  }
+  return nums[lo];
+}
+T: findMin([3,4,5,1,2]) => 1
+T: findMin([1,2,3]) => 1
+T: findMin([2,1]) => 1
+===
+First and Last Position|Binary search|Medium|searchRange(nums, target)
+S: A sorted array may have repeats. Return the first and last position of the target, or [-1,-1].
+H: Finding one and walking outward can be O(n).|Write one helper: first position with a value >= x.
+E: `lower(x)` gives the first position not smaller than x. The start is `lower(target)`; the end is `lower(target + 1) - 1` for whole numbers.
+O: O(log n) time, O(1) space
+C:
+function searchRange(nums, target) {
+  const lower = (x) => {
+    let lo = 0, hi = nums.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (nums[mid] < x) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  };
+  const start = lower(target);
+  if (nums[start] !== target) return [-1, -1];
+  return [start, lower(target + 1) - 1];
+}
+T: searchRange([5,7,7,8,8,10],8) => [3,4]
+T: searchRange([5,7],6) => [-1,-1]
+T: searchRange([],1) => [-1,-1]
+===
+Koko Eating Bananas|Binary search on answer|Medium|minSpeed(piles, h)
+S: Each hour you eat up to k bananas from one pile. Find the smallest whole k that finishes all piles within h hours.
+H: If speed k works, every higher speed works too.|Search the speed, not the array.
+E: Speeds go from impossible to possible exactly once, so binary search on k between 1 and the largest pile. A check adds up ceil(pile / k).
+O: O(n log m) time for largest pile m
+C:
+function minSpeed(piles, h) {
+  let lo = 1, hi = Math.max(...piles);
+  while (lo < hi) {
+    const k = (lo + hi) >> 1;
+    const hours = piles.reduce((s, p) => s + Math.ceil(p / k), 0);
+    if (hours <= h) hi = k; else lo = k + 1;
+  }
+  return lo;
+}
+T: minSpeed([3,6,7,11],8) => 4
+T: minSpeed([30,11,23,4,20],5) => 30
+T: minSpeed([1],5) => 1
+===
+Reverse a Linked List|Linked list|Easy|reverseList(head)
+S: Reverse a singly linked list and return the new first node. Each node is `{ val, next }`.
+H: Before changing `next`, what would you lose?|Three names: prev, cur, next.
+E: Save the next node, point the current one backward, then step both forward. At the end `prev` is the new head.
+O: O(n) time, O(1) space
+C:
+function reverseList(head) {
+  let prev = null, cur = head;
+  while (cur) {
+    const next = cur.next;
+    cur.next = prev;
+    prev = cur;
+    cur = next;
+  }
+  return prev;
+}
+T: fromList(reverseList(toList([1,2,3]))) => [3,2,1]
+T: fromList(reverseList(null)) => []
+===
+Merge Two Sorted Lists|Linked list|Easy|mergeLists(a, b)
+S: Join two sorted linked lists into one sorted list using the existing nodes.
+H: A fake first node removes special cases.|When one list ends, attach the rest of the other.
+E: Take the smaller front node each time and attach it to the tail. `dummy.next` is the answer.
+O: O(n + m) time, O(1) space
+C:
+function mergeLists(a, b) {
+  const dummy = { next: null };
+  let tail = dummy;
+  while (a && b) {
+    if (a.val <= b.val) { tail.next = a; a = a.next; }
+    else { tail.next = b; b = b.next; }
+    tail = tail.next;
+  }
+  tail.next = a || b;
+  return dummy.next;
+}
+T: fromList(mergeLists(toList([1,2,4]),toList([1,3,4]))) => [1,1,2,3,4,4]
+T: fromList(mergeLists(null,toList([0]))) => [0]
+===
+Linked List Cycle|Fast and slow pointers|Easy|hasCycle(head)
+S: Return true if following `next` would go round forever.
+H: A Set of visited nodes works. Can you use constant memory?|Two runners at different speeds on a circular track always meet.
+E: Slow moves one step, fast moves two. If there is a loop, the gap closes by one each step until they meet. If fast reaches the end, there is no loop.
+O: O(n) time, O(1) space
+C:
+function hasCycle(head) {
+  let slow = head, fast = head;
+  while (fast && fast.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) return true;
+  }
+  return false;
+}
+T: hasCycle(toList([1,2,3])) => false
+T: (()=>{const h=toList([1,2,3]);h.next.next.next=h.next;return hasCycle(h)})() => true
+T: hasCycle(null) => false
+===
+Remove Nth Node From the End|Linked list|Medium|removeNth(head, n)
+S: Remove the nth node counting from the end and return the head. Try one pass.
+H: Keep two pointers n nodes apart.|A dummy node handles removing the head.
+E: Move `fast` n + 1 steps from the dummy. Then move both until fast is null. `slow` is just before the node to remove.
+O: O(n) time, O(1) space
+C:
+function removeNth(head, n) {
+  const dummy = { next: head };
+  let slow = dummy, fast = dummy;
+  for (let i = 0; i <= n; i++) fast = fast.next;
+  while (fast) { slow = slow.next; fast = fast.next; }
+  slow.next = slow.next.next;
+  return dummy.next;
+}
+T: fromList(removeNth(toList([1,2,3,4,5]),2)) => [1,2,3,5]
+T: fromList(removeNth(toList([1]),1)) => []
+T: fromList(removeNth(toList([1,2]),2)) => [2]
+===
+LRU Cache|Hash map + order|Medium|class LRUCache
+S: Build `LRUCache` with a capacity, `get(key)` (-1 if missing) and `put(key, value)`. When full, remove the least recently used key. Both must be O(1).
+H: You need fast lookup and fast reordering.|A JavaScript Map remembers insertion order. In an interview also explain Map + doubly linked list.
+E: The Map's first key is the oldest. On every use, delete and insert the key again so it becomes the newest. When too big, delete the first key.
+O: O(1) per operation, O(capacity) space
+C:
+class LRUCache {
+  constructor(capacity) { this.cap = capacity; this.m = new Map(); }
+  get(key) {
+    if (!this.m.has(key)) return -1;
+    const v = this.m.get(key);
+    this.m.delete(key);
+    this.m.set(key, v);
+    return v;
+  }
+  put(key, value) {
+    this.m.delete(key);
+    this.m.set(key, value);
+    if (this.m.size > this.cap) this.m.delete(this.m.keys().next().value);
+  }
+}
+T: (()=>{const c=new LRUCache(2);c.put(1,1);c.put(2,2);const a=c.get(1);c.put(3,3);return [a,c.get(2),c.get(3)]})() => [1,-1,3]
+T: (()=>{const c=new LRUCache(1);c.put(1,1);c.put(1,5);return c.get(1)})() => 5
+===
+Maximum Depth of a Binary Tree|Tree DFS|Easy|maxDepth(root)
+S: Return the number of nodes on the longest path from the root to a leaf. A node is `{ val, left, right }`.
+H: If you knew the depth of both children, what is yours?|What is the depth of an empty tree?
+E: The depth is 1 plus the deeper child. An empty tree has depth 0. This shape solves many tree problems.
+O: O(n) time, O(h) space for height h
+C:
+function maxDepth(root) {
+  if (!root) return 0;
+  return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+}
+T: maxDepth(toTree([3,9,20,null,null,15,7])) => 3
+T: maxDepth(null) => 0
+===
+Invert a Binary Tree|Tree DFS|Easy|invertTree(root)
+S: Mirror the tree: swap left and right at every node. Return the root.
+H: Swap here, then let recursion do the rest.|Destructuring avoids losing one side.
+E: Invert both children, then swap them. Order does not matter as long as each node is swapped once.
+O: O(n) time, O(h) space
+C:
+function invertTree(root) {
+  if (!root) return null;
+  [root.left, root.right] = [invertTree(root.right), invertTree(root.left)];
+  return root;
+}
+T: fromTree(invertTree(toTree([4,2,7,1,3,6,9]))) => [4,7,2,9,6,3,1]
+T: invertTree(null) => null
+===
+Level Order Traversal|Tree BFS|Medium|levelOrder(root)
+S: Return the values level by level from the top, each level as its own array.
+H: Use a queue.|How do you know where one level ends?
+E: Process the whole current level, collecting its children as the next level. Using a new array for each level avoids slow `shift()` calls.
+O: O(n) time, O(n) space
+C:
+function levelOrder(root) {
+  const out = [];
+  let level = root ? [root] : [];
+  while (level.length) {
+    out.push(level.map(n => n.val));
+    level = level.flatMap(n => [n.left, n.right]).filter(Boolean);
+  }
+  return out;
+}
+T: levelOrder(toTree([3,9,20,null,null,15,7])) => [[3],[9,20],[15,7]]
+T: levelOrder(null) => []
+===
+Diameter of a Binary Tree|Tree DFS|Easy|diameter(root)
+S: Return the number of edges on the longest path between any two nodes. It may not pass through the root.
+H: At a node, the longest path through it is left depth + right depth.|Return one thing, record another.
+E: The helper returns depth to its parent, and on the way updates the best path. Returning one value while tracking another is a key tree trick.
+O: O(n) time, O(h) space
+C:
+function diameter(root) {
+  let best = 0;
+  const depth = (n) => {
+    if (!n) return 0;
+    const l = depth(n.left), r = depth(n.right);
+    best = Math.max(best, l + r);
+    return 1 + Math.max(l, r);
+  };
+  depth(root);
+  return best;
+}
+T: diameter(toTree([1,2,3,4,5])) => 3
+T: diameter(toTree([1])) => 0
+===
+Validate a Binary Search Tree|Tree DFS|Medium|isValidBST(root)
+S: Return true if every node is bigger than everything in its left subtree and smaller than everything in its right subtree.
+H: Checking only the direct children is not enough. Find an example that breaks it.|Pass down an allowed range.
+E: Each node must lie strictly between a lower and an upper limit. Going left lowers the upper limit; going right raises the lower one.
+O: O(n) time, O(h) space
+C:
+function isValidBST(root, lo = -Infinity, hi = Infinity) {
+  if (!root) return true;
+  if (root.val <= lo || root.val >= hi) return false;
+  return isValidBST(root.left, lo, root.val) && isValidBST(root.right, root.val, hi);
+}
+T: isValidBST(toTree([2,1,3])) => true
+T: isValidBST(toTree([5,4,6,null,null,3,7])) => false
+T: isValidBST(toTree([1,1])) => false
+===
+Lowest Common Ancestor|Tree DFS|Medium|lca(root, p, q)
+S: Given a binary tree and two of its values p and q (all values differ), return the value of the lowest node that has both below it. A node counts as its own ancestor.
+H: Ask each subtree: did you find p or q?|What does it mean if both sides say yes?
+E: If both sides find something, this node is where they meet. If only one side does, pass that result up. The outer function returns the value.
+O: O(n) time, O(h) space
+C:
+function lca(root, p, q) {
+  const go = (n) => {
+    if (!n || n.val === p || n.val === q) return n;
+    const l = go(n.left), r = go(n.right);
+    return l && r ? n : l || r;
+  };
+  return go(root).val;
+}
+T: lca(toTree([3,5,1,6,2,0,8,null,null,7,4]),5,1) => 3
+T: lca(toTree([3,5,1,6,2,0,8,null,null,7,4]),5,4) => 5
+===
+Kth Smallest in a BST|Tree inorder|Medium|kthSmallest(root, k)
+S: Return the kth smallest value in a binary search tree (k starts at 1).
+H: Which traversal visits a BST in sorted order?|You can stop early.
+E: Inorder (left, node, right) gives sorted order. Do it with a stack and stop at the kth node.
+O: O(h + k) time, O(h) space
+C:
+function kthSmallest(root, k) {
+  const st = [];
+  let n = root;
+  while (n || st.length) {
+    while (n) { st.push(n); n = n.left; }
+    n = st.pop();
+    if (--k === 0) return n.val;
+    n = n.right;
+  }
+}
+T: kthSmallest(toTree([3,1,4,null,2]),1) => 1
+T: kthSmallest(toTree([5,3,6,2,4,null,null,1]),3) => 3
+===
+Balanced Binary Tree|Tree DFS|Easy|isBalanced(root)
+S: Return true if, at every node, the two sides differ in depth by at most 1.
+H: Calling a depth function at every node is O(n²).|Return depth, and a special value for "already unbalanced".
+E: The helper returns the depth, or -1 when something below is unbalanced. The -1 travels up at once, so each node is visited once.
+O: O(n) time, O(h) space
+C:
+function isBalanced(root) {
+  const go = (n) => {
+    if (!n) return 0;
+    const l = go(n.left);
+    if (l < 0) return -1;
+    const r = go(n.right);
+    if (r < 0 || Math.abs(l - r) > 1) return -1;
+    return 1 + Math.max(l, r);
+  };
+  return go(root) >= 0;
+}
+T: isBalanced(toTree([3,9,20,null,null,15,7])) => true
+T: isBalanced(toTree([1,2,2,3,3,null,null,4,4])) => false
+===
+Right Side View of a Tree|Tree BFS|Medium|rightSideView(root)
+S: Standing on the right of the tree, which values do you see from top to bottom?
+H: You see one node per level.|It is not always a right child.
+E: Go level by level and take the last node of each. A deep left branch can still be visible when the right side is shorter.
+O: O(n) time, O(n) space
+C:
+function rightSideView(root) {
+  const out = [];
+  let level = root ? [root] : [];
+  while (level.length) {
+    out.push(level.at(-1).val);
+    level = level.flatMap(n => [n.left, n.right]).filter(Boolean);
+  }
+  return out;
+}
+T: rightSideView(toTree([1,2,3,null,5,null,4])) => [1,3,4]
+T: rightSideView(toTree([1,2,3,4])) => [1,3,4]
+T: rightSideView(null) => []
+===
+Build a Tree From Preorder and Inorder|Tree recursion|Medium|buildTree(preorder, inorder)
+S: You get a tree's preorder and inorder values (all different). Rebuild the tree.
+H: The first preorder value is the root.|Its place in inorder splits left from right.
+E: Take the next preorder value as root and find it in inorder using a Map. Build the left part first, because preorder lists left before right.
+O: O(n) time, O(n) space
+C:
+function buildTree(preorder, inorder) {
+  const pos = new Map(inorder.map((v, i) => [v, i]));
+  let p = 0;
+  const go = (lo, hi) => {
+    if (lo > hi) return null;
+    const val = preorder[p++], mid = pos.get(val);
+    const left = go(lo, mid - 1);
+    const right = go(mid + 1, hi);
+    return { val, left, right };
+  };
+  return go(0, inorder.length - 1);
+}
+T: fromTree(buildTree([3,9,20,15,7],[9,3,15,20,7])) => [3,9,20,null,null,15,7]
+T: fromTree(buildTree([1],[1])) => [1]
+===
+Number of Islands|Graph DFS|Medium|numIslands(grid)
+S: The grid has "1" for land and "0" for water. Count groups of land joined up, down, left or right.
+H: When you find land, sink the whole island so you do not count it twice.|Check the borders first.
+E: Scan every cell. Each time you meet unvisited land, add one and flood the connected land with "0". Ask first if you may change the input; otherwise use a visited Set.
+O: O(rows x cols) time and space
+C:
+function numIslands(grid) {
+  let count = 0;
+  const sink = (r, c) => {
+    if (grid[r]?.[c] !== "1") return;
+    grid[r][c] = "0";
+    sink(r + 1, c); sink(r - 1, c); sink(r, c + 1); sink(r, c - 1);
+  };
+  for (let r = 0; r < grid.length; r++)
+    for (let c = 0; c < grid[0].length; c++)
+      if (grid[r][c] === "1") { count++; sink(r, c); }
+  return count;
+}
+T: numIslands([["1","1","0"],["0","1","0"],["0","0","1"]]) => 2
+T: numIslands([["0"]]) => 0
+===
+Rotting Oranges|Multi-source BFS|Medium|orangesRotting(grid)
+S: 0 is empty, 1 is fresh, 2 is rotten. Each minute rot spreads to fresh neighbours in four directions. Return the minutes until none is fresh, or -1 if impossible.
+H: Many starting points at once means BFS from all of them together.|Count the fresh ones at the start.
+E: Start with all rotten cells. Each round spreads one minute. If fresh ones remain when there is nothing left to spread, return -1.
+O: O(rows x cols) time and space
+C:
+function orangesRotting(grid) {
+  let cur = [], fresh = 0, min = 0;
+  grid.forEach((row, r) => row.forEach((v, c) => {
+    if (v === 2) cur.push([r, c]);
+    if (v === 1) fresh++;
+  }));
+  while (cur.length && fresh) {
+    const next = [];
+    for (const [r, c] of cur)
+      for (const [a, b] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]])
+        if (grid[a]?.[b] === 1) { grid[a][b] = 2; fresh--; next.push([a, b]); }
+    cur = next;
+    min++;
+  }
+  return fresh ? -1 : min;
+}
+T: orangesRotting([[2,1,1],[1,1,0],[0,1,1]]) => 4
+T: orangesRotting([[2,1,1],[0,1,1],[1,0,1]]) => -1
+T: orangesRotting([[0,2]]) => 0
+===
+Course Schedule|Topological sort|Medium|canFinish(n, pre)
+S: There are n courses. A pair [a, b] means you must finish b before a. Can you finish all of them?
+H: When is it impossible?|Take a course with no remaining requirements, again and again.
+E: Kahn's algorithm: count requirements for each course. Take those with zero and lower the count of what depends on them. If you can take all n, there is no cycle.
+O: O(n + pairs) time and space
+C:
+function canFinish(n, pre) {
+  const need = new Array(n).fill(0);
+  const opens = Array.from({ length: n }, () => []);
+  for (const [a, b] of pre) { need[a]++; opens[b].push(a); }
+  const ready = [];
+  need.forEach((x, i) => { if (x === 0) ready.push(i); });
+  let done = 0;
+  while (ready.length) {
+    const c = ready.pop();
+    done++;
+    for (const a of opens[c]) if (--need[a] === 0) ready.push(a);
+  }
+  return done === n;
+}
+T: canFinish(2,[[1,0]]) => true
+T: canFinish(2,[[1,0],[0,1]]) => false
+T: canFinish(3,[]) => true
+===
+Number of Connected Components|Union find|Medium|countComponents(n, edges)
+S: There are n people, numbered from 0, and pairs who know each other. How many separate groups are there?
+H: DFS works. Try union find to learn it.|Every successful join reduces the groups by one.
+E: Each node starts as its own leader. `find` follows leaders to the top and shortens the path. Joining two different leaders reduces the count.
+O: nearly O(n + edges) time, O(n) space
+C:
+function countComponents(n, edges) {
+  const lead = Array.from({ length: n }, (_, i) => i);
+  const find = (x) => {
+    while (lead[x] !== x) { lead[x] = lead[lead[x]]; x = lead[x]; }
+    return x;
+  };
+  let groups = n;
+  for (const [a, b] of edges) {
+    const x = find(a), y = find(b);
+    if (x !== y) { lead[x] = y; groups--; }
+  }
+  return groups;
+}
+T: countComponents(5,[[0,1],[1,2],[3,4]]) => 2
+T: countComponents(4,[]) => 4
+T: countComponents(3,[[0,1],[1,2],[2,0]]) => 1
+===
+Shortest Path in a Grid|BFS|Medium|shortestPath(grid)
+S: Move through cells with 0 in all eight directions, from the top left to the bottom right. Return the number of cells on the shortest path, or -1.
+H: Every step costs the same, so which search finds the shortest path?|Mark a cell when you add it, not when you take it out.
+E: BFS reaches cells in order of distance, so the first arrival is the shortest. Marking on adding prevents putting the same cell in twice.
+O: O(n²) time and space
+C:
+function shortestPath(grid) {
+  const n = grid.length;
+  if (grid[0][0] || grid[n - 1][n - 1]) return -1;
+  let cur = [[0, 0]], dist = 1;
+  grid[0][0] = 1;
+  while (cur.length) {
+    const next = [];
+    for (const [r, c] of cur) {
+      if (r === n - 1 && c === n - 1) return dist;
+      for (let a = r - 1; a <= r + 1; a++)
+        for (let b = c - 1; b <= c + 1; b++)
+          if (grid[a]?.[b] === 0) { grid[a][b] = 1; next.push([a, b]); }
+    }
+    cur = next;
+    dist++;
+  }
+  return -1;
+}
+T: shortestPath([[0,1],[1,0]]) => 2
+T: shortestPath([[0,0,0],[1,1,0],[1,1,0]]) => 4
+T: shortestPath([[1,0],[0,0]]) => -1
+===
+Kth Largest Element|Heap|Medium|findKthLargest(nums, k)
+S: Return the kth largest number (repeats count). Do it with a heap, not only by sorting.
+H: Sorting is O(n log n). Say it, then improve.|Keep only the k largest seen, with the smallest of them on top.
+E: A min-heap of size k: push each number and pop the smallest when there are more than k. The top is the answer. JavaScript has no built-in heap, so practise writing this one.
+O: O(n log k) time, O(k) space
+C:
+class MinHeap {
+  constructor() { this.a = []; }
+  push(x) {
+    const a = this.a; let i = a.push(x) - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (a[p] <= a[i]) break;
+      [a[p], a[i]] = [a[i], a[p]]; i = p;
+    }
+  }
+  pop() {
+    const a = this.a, top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last;
+      let i = 0;
+      while (true) {
+        let m = i;
+        for (const c of [2 * i + 1, 2 * i + 2]) if (c < a.length && a[c] < a[m]) m = c;
+        if (m === i) break;
+        [a[m], a[i]] = [a[i], a[m]]; i = m;
+      }
+    }
+    return top;
+  }
+}
+function findKthLargest(nums, k) {
+  const h = new MinHeap();
+  for (const n of nums) { h.push(n); if (h.a.length > k) h.pop(); }
+  return h.a[0];
+}
+T: findKthLargest([3,2,1,5,6,4],2) => 5
+T: findKthLargest([3,2,3,1,2,4,5,5,6],4) => 4
+T: findKthLargest([1],1) => 1
+===
+Merge Intervals|Intervals|Medium|merge(intervals)
+S: Each pair is [start, end]. Join all that overlap or touch, and return the result.
+H: What order makes overlaps neighbours?|The end of the joined one is not always the later one's end.
+E: Sort by start. If the next one starts before the last one ends, stretch the last one with `Math.max`. Otherwise add it as new.
+O: O(n log n) time, O(n) space
+C:
+function merge(intervals) {
+  intervals.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const [s, e] of intervals) {
+    const last = out.at(-1);
+    if (last && s <= last[1]) last[1] = Math.max(last[1], e);
+    else out.push([s, e]);
+  }
+  return out;
+}
+T: merge([[1,3],[2,6],[8,10],[15,18]]) => [[1,6],[8,10],[15,18]]
+T: merge([[1,4],[4,5]]) => [[1,5]]
+T: merge([[1,10],[2,3]]) => [[1,10]]
+===
+Insert Interval|Intervals|Medium|insert(list, iv)
+S: The list is sorted and has no overlaps. Add one new interval, joining where needed.
+H: Three parts: before, overlapping, after.|No sorting needed.
+E: Copy those that end before the new one starts. Join all that overlap by taking the smallest start and largest end. Copy the rest.
+O: O(n) time, O(n) space
+C:
+function insert(list, iv) {
+  const out = [];
+  let [s, e] = iv, i = 0;
+  while (i < list.length && list[i][1] < s) out.push(list[i++]);
+  while (i < list.length && list[i][0] <= e) {
+    s = Math.min(s, list[i][0]);
+    e = Math.max(e, list[i][1]);
+    i++;
+  }
+  out.push([s, e]);
+  while (i < list.length) out.push(list[i++]);
+  return out;
+}
+T: insert([[1,3],[6,9]],[2,5]) => [[1,5],[6,9]]
+T: insert([],[5,7]) => [[5,7]]
+T: insert([[1,2],[8,9]],[4,5]) => [[1,2],[4,5],[8,9]]
+===
+Meeting Rooms Needed|Intervals / sweep|Medium|minRooms(meetings)
+S: Given [start, end] times, how many rooms are needed at the same moment at most? A meeting ending at 10 frees the room for one starting at 10.
+H: You do not care which meeting ends, only when.|Sort starts and ends separately.
+E: Walk through the starts. If the earliest end is at or before this start, reuse that room. Otherwise you need one more.
+O: O(n log n) time, O(n) space
+C:
+function minRooms(meetings) {
+  const starts = meetings.map(m => m[0]).sort((a, b) => a - b);
+  const ends = meetings.map(m => m[1]).sort((a, b) => a - b);
+  let rooms = 0, e = 0;
+  for (const s of starts) {
+    if (s >= ends[e]) e++; else rooms++;
+  }
+  return rooms;
+}
+T: minRooms([[0,30],[5,10],[15,20]]) => 2
+T: minRooms([[7,10],[2,4]]) => 1
+T: minRooms([[1,5],[5,6]]) => 1
+T: minRooms([]) => 0
+===
+K Closest Points|Heap / sorting|Medium|kClosest(points, k)
+S: Return the k points nearest to (0, 0), in any order.
+H: You do not need the square root to compare.|Name the options: sort, heap of size k, quickselect.
+E: Compare squared distances. Sorting is O(n log n) and fine to write first. Then explain that a max-heap of size k gives O(n log k), useful for a stream.
+O: O(n log n) time, O(n) space
+C:
+function kClosest(points, k) {
+  const d = ([x, y]) => x * x + y * y;
+  return [...points].sort((a, b) => d(a) - d(b)).slice(0, k);
+}
+T: kClosest([[1,3],[-2,2]],1) => [[-2,2]]
+T: deepSort(kClosest([[3,3],[5,-1],[-2,4]],2)) => deepSort([[3,3],[-2,4]])
+===
+Climbing Stairs|DP, 1D|Easy|climbStairs(n)
+S: You climb 1 or 2 steps at a time. In how many ways can you reach step n?
+H: Your last move was from n-1 or n-2.|You need only the last two values.
+E: ways(n) = ways(n-1) + ways(n-2). Say the slow recursion first, then memo, then two variables. That story is what they want to hear.
+O: O(n) time, O(1) space
+C:
+function climbStairs(n) {
+  let a = 1, b = 1;
+  for (let i = 2; i <= n; i++) [a, b] = [b, a + b];
+  return b;
+}
+T: climbStairs(3) => 3
+T: climbStairs(5) => 8
+T: climbStairs(1) => 1
+===
+House Robber|DP, 1D|Medium|rob(nums)
+S: Each house has some money. You cannot take from two neighbours. Return the most you can take.
+H: At each house: skip it, or take it plus the best up to two houses back.|Two variables are enough.
+E: `take` = best before the previous house + this one. The new best is the larger of skipping and taking.
+O: O(n) time, O(1) space
+C:
+function rob(nums) {
+  let prev = 0, best = 0;
+  for (const n of nums) [prev, best] = [best, Math.max(best, prev + n)];
+  return best;
+}
+T: rob([1,2,3,1]) => 4
+T: rob([2,7,9,3,1]) => 12
+T: rob([]) => 0
+===
+Coin Change|DP, unbounded|Medium|coinChange(coins, amount)
+S: Return the fewest coins that make the amount, using each coin as often as you like, or -1.
+H: Taking the biggest coin first is wrong. Try coins 1, 3, 4 for amount 6.|Build answers for every smaller amount.
+E: `dp[a]` = 1 + the best of `dp[a - coin]` over all coins. Infinity means impossible.
+O: O(amount x coins) time, O(amount) space
+C:
+function coinChange(coins, amount) {
+  const dp = new Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+  for (let a = 1; a <= amount; a++)
+    for (const c of coins)
+      if (c <= a) dp[a] = Math.min(dp[a], dp[a - c] + 1);
+  return dp[amount] === Infinity ? -1 : dp[amount];
+}
+T: coinChange([1,3,4],6) => 2
+T: coinChange([2],3) => -1
+T: coinChange([1],0) => 0
+===
+Longest Increasing Subsequence|DP / binary search|Medium|lengthOfLIS(nums)
+S: Return the length of the longest strictly increasing sequence you get by deleting some numbers, without changing the order.
+H: O(n²): for each number, the best among smaller earlier ones, plus 1.|Better: keep the smallest possible last value for every length.
+E: `tails[i]` is the smallest ending of an increasing sequence of length i + 1. Each number replaces the first tail that is not smaller, or extends the list.
+O: O(n log n) time, O(n) space
+C:
+function lengthOfLIS(nums) {
+  const tails = [];
+  for (const n of nums) {
+    let lo = 0, hi = tails.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (tails[m] < n) lo = m + 1; else hi = m;
+    }
+    tails[lo] = n;
+  }
+  return tails.length;
+}
+T: lengthOfLIS([10,9,2,5,3,7,101,18]) => 4
+T: lengthOfLIS([7,7,7]) => 1
+T: lengthOfLIS([0,1,0,3,2,3]) => 4
+===
+Longest Common Subsequence|DP, 2D|Medium|lcs(a, b)
+S: Return the length of the longest sequence of characters that appears in both texts in the same order, not necessarily next to each other.
+H: Compare the last characters. Equal or not?|Make a table of prefixes.
+E: `dp[i][j]` covers the first i and first j characters. If the last ones match, take the diagonal + 1. Otherwise the best of dropping one from either side.
+O: O(n x m) time and space
+C:
+function lcs(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1] + 1
+        : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[a.length][b.length];
+}
+T: lcs("abcde","ace") => 3
+T: lcs("abc","def") => 0
+T: lcs("aa","aaa") => 2
+===
+Subsets|Backtracking|Medium|subsets(nums)
+S: Return every possible group of elements, including the empty one. All numbers differ.
+H: Each number is either in or out.|Choose, go deeper, undo.
+E: At each level save the current group, then try adding each later number, go deeper, and remove it. Learn this template: it solves the next three problems too.
+O: O(n x 2ⁿ) time
+C:
+function subsets(nums) {
+  const out = [], cur = [];
+  const go = (start) => {
+    out.push([...cur]);
+    for (let i = start; i < nums.length; i++) {
+      cur.push(nums[i]);
+      go(i + 1);
+      cur.pop();
+    }
+  };
+  go(0);
+  return out;
+}
+T: deepSort(subsets([1,2,3])) => deepSort([[],[1],[2],[3],[1,2],[1,3],[2,3],[1,2,3]])
+T: subsets([]) => [[]]
+===
+Permutations|Backtracking|Medium|permute(nums)
+S: Return every ordering of the numbers. All numbers differ.
+H: Order matters now, so start from 0 each time.|Track which numbers are already used.
+E: Fill one place at a time with any unused number. When the length is full, save a copy.
+O: O(n x n!) time
+C:
+function permute(nums) {
+  const out = [], cur = [], used = new Set();
+  const go = () => {
+    if (cur.length === nums.length) { out.push([...cur]); return; }
+    for (const n of nums) {
+      if (used.has(n)) continue;
+      used.add(n); cur.push(n);
+      go();
+      cur.pop(); used.delete(n);
+    }
+  };
+  go();
+  return out;
+}
+T: permute([1,2,3]).map(x=>x.join("")).sort() => ["123","132","213","231","312","321"]
+T: permute([5]) => [[5]]
+===
+Combination Sum|Backtracking|Medium|combinationSum(nums, target)
+S: Find all different combinations that add up to the target. A number can be used many times. All numbers are positive and differ.
+H: To allow reuse, go deeper with the same index.|Never go back to earlier numbers, or you get repeats.
+E: Like subsets, but pass `i` instead of `i + 1`. Sorting lets you stop as soon as a number is bigger than what is left.
+O: exponential in target / smallest number
+C:
+function combinationSum(nums, target) {
+  nums.sort((a, b) => a - b);
+  const out = [], cur = [];
+  const go = (start, left) => {
+    if (left === 0) { out.push([...cur]); return; }
+    for (let i = start; i < nums.length && nums[i] <= left; i++) {
+      cur.push(nums[i]);
+      go(i, left - nums[i]);
+      cur.pop();
+    }
+  };
+  go(0, target);
+  return out;
+}
+T: deepSort(combinationSum([2,3,6,7],7)) => deepSort([[2,2,3],[7]])
+T: combinationSum([2],1) => []
+===
+Word Search|Backtracking|Medium|exist(board, word)
+S: Can you spell the word by moving through neighbouring cells (up, down, left, right), using each cell at most once?
+H: Start a search from every cell.|Mark a cell while using it, then restore it.
+E: DFS with an index into the word. Replace the cell with a marker so it is not reused, and put it back when leaving. Return early on a mismatch.
+O: O(cells x 3^length) time
+C:
+function exist(board, word) {
+  const go = (r, c, i) => {
+    if (i === word.length) return true;
+    if (board[r]?.[c] !== word[i]) return false;
+    board[r][c] = "#";
+    const ok = go(r + 1, c, i + 1) || go(r - 1, c, i + 1)
+            || go(r, c + 1, i + 1) || go(r, c - 1, i + 1);
+    board[r][c] = word[i];
+    return ok;
+  };
+  for (let r = 0; r < board.length; r++)
+    for (let c = 0; c < board[0].length; c++)
+      if (go(r, c, 0)) return true;
+  return false;
+}
+T: exist([["A","B","C"],["S","F","C"],["A","D","E"]],"ABCCED") => true
+T: exist([["A","B"],["C","D"]],"ABA") => false
+===
+Jump Game|Greedy|Medium|canJump(nums)
+S: Each number is the longest jump from that position. Starting at the first, can you reach the last?
+H: You do not need the actual jumps.|Track the farthest position reachable so far.
+E: If you ever stand beyond the farthest reachable place, you are stuck. Otherwise extend it with `i + nums[i]`.
+O: O(n) time, O(1) space
+C:
+function canJump(nums) {
+  let far = 0;
+  for (let i = 0; i < nums.length; i++) {
+    if (i > far) return false;
+    far = Math.max(far, i + nums[i]);
+  }
+  return true;
+}
+T: canJump([2,3,1,1,4]) => true
+T: canJump([3,2,1,0,4]) => false
+T: canJump([0]) => true
+===
+Word Break|DP, 1D|Medium|wordBreak(s, words)
+S: Can the text be cut into words that all come from the list? Words may repeat.
+H: If the first j letters can be cut, and letters j to i form a word, then the first i can too.|Use a Set for the words.
+E: `ok[i]` says whether the first i letters can be cut. Try every last word ending at i.
+O: O(n²) checks, plus the cost of slicing
+C:
+function wordBreak(s, words) {
+  const dict = new Set(words);
+  const ok = new Array(s.length + 1).fill(false);
+  ok[0] = true;
+  for (let i = 1; i <= s.length; i++)
+    for (let j = 0; j < i; j++)
+      if (ok[j] && dict.has(s.slice(j, i))) { ok[i] = true; break; }
+  return ok[s.length];
+}
+T: wordBreak("leetcode",["leet","code"]) => true
+T: wordBreak("catsandog",["cats","dog","sand","and","cat"]) => false
+T: wordBreak("aaa",["a"]) => true
+===
+Implement a Trie|Trie|Medium|class Trie
+S: Build `Trie` with `insert(word)`, `search(word)` for a full word, and `startsWith(prefix)`. It is what powers autocomplete.
+H: Each node maps a letter to the next node.|How do you tell "app" from the start of "apple"?
+E: Walk letter by letter, creating nodes as needed. A flag marks where a real word ends. Search and startsWith share the same walk.
+O: O(length of the word) per operation
+C:
+class Trie {
+  constructor() { this.root = { next: {}, end: false }; }
+  insert(word) {
+    let n = this.root;
+    for (const c of word) n = n.next[c] ??= { next: {}, end: false };
+    n.end = true;
+  }
+  walk(s) {
+    let n = this.root;
+    for (const c of s) { n = n.next[c]; if (!n) return null; }
+    return n;
+  }
+  search(word) { return this.walk(word)?.end ?? false; }
+  startsWith(prefix) { return this.walk(prefix) !== null; }
+}
+T: (()=>{const t=new Trie();t.insert("apple");const a=[t.search("apple"),t.search("app"),t.startsWith("app")];t.insert("app");return [...a,t.search("app"),t.startsWith("b")]})() => [true,false,true,true,false]
+===
+Spiral Matrix|Matrix|Medium|spiral(m)
+S: Return all numbers of the grid in spiral order: right, down, left, up, then inward.
+H: Keep four walls: top, bottom, left, right.|After going down, check that a row and a column still remain.
+E: Walk one side, then move that wall inward. The two extra checks stop you from reading a single row or column twice.
+O: O(rows x cols) time
+C:
+function spiral(m) {
+  const out = [];
+  let t = 0, b = m.length - 1, l = 0, r = m[0].length - 1;
+  while (t <= b && l <= r) {
+    for (let c = l; c <= r; c++) out.push(m[t][c]);
+    t++;
+    for (let i = t; i <= b; i++) out.push(m[i][r]);
+    r--;
+    if (t <= b) { for (let c = r; c >= l; c--) out.push(m[b][c]); b--; }
+    if (l <= r) { for (let i = b; i >= t; i--) out.push(m[i][l]); l++; }
+  }
+  return out;
+}
+T: spiral([[1,2,3],[4,5,6],[7,8,9]]) => [1,2,3,6,9,8,7,4,5]
+T: spiral([[1,2,3]]) => [1,2,3]
+T: spiral([[1],[2]]) => [1,2]
+===
+Trapping Rain Water|Two pointers|Hard|trap(h)
+S: The numbers are wall heights with width 1. How much rain water stays between them?
+H: Water above one place = min(tallest left, tallest right) - its own height.|With two pointers, the lower side is already decided.
+E: Keep the tallest wall seen from each side. Work on the side with the lower maximum, because the other side is guaranteed to be at least that high.
+O: O(n) time, O(1) space
+C:
+function trap(h) {
+  let l = 0, r = h.length - 1, lm = 0, rm = 0, water = 0;
+  while (l < r) {
+    lm = Math.max(lm, h[l]);
+    rm = Math.max(rm, h[r]);
+    if (lm < rm) water += lm - h[l++];
+    else water += rm - h[r--];
+  }
+  return water;
+}
+T: trap([0,1,0,2,1,0,1,3,2,1,2,1]) => 6
+T: trap([4,2,0,3,2,5]) => 9
+T: trap([1,2]) => 0
