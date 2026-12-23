@@ -1,4 +1,5 @@
 # Closures and scope
+RANK: must
 A closure is a function that remembers the variables around it, even after the outer function has finished. JavaScript looks for a variable in the current function first, then outward, one scope at a time.
 Each call to the outer function creates a new, separate set of variables. That is why two counters made from the same factory do not affect each other.
 - `let` and `const` are block scoped. `var` is function scoped, which causes the famous loop bug.
@@ -43,6 +44,7 @@ const once = (fn) => {
 AVOID: Do not open Copilot, Cursor or any chat during the build. If you are stuck for 20 minutes, read the answer, close it, then write it again from memory.
 
 # this, prototypes and classes
+RANK: must
 The value of `this` depends on how a function is called, not where it was written. Arrow functions are the exception: they take `this` from the surrounding scope.
 Four call styles, in order of priority: `new Fn()`, then `fn.call(obj)` / `apply` / `bind`, then `obj.fn()`, then a plain `fn()` (undefined in strict mode).
 Every object has a hidden link to a prototype. When a property is missing, JavaScript follows that link upward. `class` is cleaner syntax on top of this same system.
@@ -87,6 +89,7 @@ class EventEmitter {
 AVOID: Do not memorise the output of tricky `this` puzzles. Learn the four call styles and work every puzzle out from them.
 
 # The event loop
+RANK: must
 JavaScript runs your code on one thread. Slow work (network, disk, timers) is handed to the system. When it finishes, its callback waits in a queue until the call stack is empty.
 The order to remember: all synchronous code first, then every microtask (promise callbacks, `await` continuations), then one macrotask (`setTimeout`, I/O), then microtasks again.
 - In Node, `process.nextTick` runs even before promise callbacks.
@@ -122,6 +125,7 @@ async function runInSequence(tasks) {
 AVOID: Do not run a snippet before you have written your prediction. Prediction is the practice; running it is only the check.
 
 # Promises and async/await
+RANK: must
 A promise is an object for a value that will arrive later. It is pending, then either fulfilled or rejected, and it never changes after that.
 `await` pauses only the current async function, not the program. Use `try/catch` around it for errors.
 - `Promise.all`: run together, fail fast if any one fails.
@@ -170,6 +174,7 @@ async function retry(fn, times, delayMs) {
 AVOID: Do not write an empty `catch {}`. A hidden error today is a three-hour bug next week.
 
 # Arrays, objects and equality
+RANK: must
 Primitives (numbers, strings, booleans) are copied by value. Objects and arrays are shared by reference: two variables can point to the same object.
 `===` on objects checks if they are the same object, not if they look the same. React depends on this, which is why you must create new objects instead of changing old ones.
 - `map` transforms, `filter` selects, `reduce` combines, `some`/`every` test.
@@ -213,6 +218,7 @@ const groupBy = (a, fn) => a.reduce((r, x) => ((r[fn(x)] ??= []).push(x), r), {}
 AVOID: Do not use `reduce` for everything to look clever. If a `for...of` loop reads better in the interview, use it.
 
 # TypeScript: types and narrowing
+RANK: must
 TypeScript checks your code before it runs. The types disappear at runtime, so they never validate data coming from users or APIs.
 A union type means "one of these". Narrowing means proving to the compiler which one you have, using `typeof`, `in`, `===` or a shared tag field.
 - `any` turns checking off. `unknown` says "I don't know yet" and forces you to check first. Prefer `unknown`.
@@ -264,6 +270,7 @@ function describe(p: Payment): string {
 AVOID: Do not silence an error with `as any` or `!`. Each one is a small lie you will have to defend in an interview.
 
 # TypeScript: generics and utility types
+RANK: medium
 A generic is a type that takes a parameter, like a function takes an argument. It keeps the link between what goes in and what comes out.
 `extends` in a generic is a limit: `<K extends keyof T>` means K must be one of T's keys.
 - `Partial<T>` makes all fields optional. `Pick<T, K>` keeps some. `Omit<T, K>` removes some.
@@ -315,6 +322,7 @@ class Repository<T extends { id: string }> {
 AVOID: Do not go down the hole of conditional and mapped type puzzles. Freshers are asked generics and utility types, not type gymnastics.
 
 # Node.js: modules, process and streams
+RANK: medium
 Node is a JavaScript runtime with access to files, network and the operating system. Modern projects use ES modules (`import`); older ones use CommonJS (`require`).
 A stream handles data piece by piece. Reading a 2 GB file with `readFile` needs 2 GB of memory. A stream needs only a small buffer.
 Backpressure means the reader slows down when the writer cannot keep up. `pipeline` handles that and errors for you.
@@ -363,6 +371,7 @@ try {
 AVOID: Do not use the `...Sync` file functions inside a server. They block every user while one file is read.
 
 # HTTP and REST API design
+RANK: must
 HTTP is a request and a response. A request has a method, a path, headers and maybe a body. A response has a status code, headers and a body.
 REST names things with nouns and uses the method as the verb: `POST /orders`, not `/createOrder`.
 - GET reads. POST creates. PUT replaces. PATCH changes part. DELETE removes.
@@ -420,6 +429,7 @@ http.createServer(async (req, res) => {
 AVOID: Do not return 200 with `{ success: false }`. Clients, logs and monitoring all depend on the status code being honest.
 
 # Express: middleware and errors
+RANK: must
 Express is a list of functions. Each middleware receives `req`, `res` and `next`. It either sends a response or calls `next()` to pass control on. Order matters.
 An error handler is a middleware with four parameters. It must be registered last. Express 5 forwards rejected promises to it automatically; Express 4 does not.
 Split errors into two kinds: expected (bad input, not found), which get a clear message, and unexpected (bugs), which get logged and return a plain 500.
@@ -465,6 +475,7 @@ if (err.type === "entity.parse.failed")
 AVOID: Do not repeat `try/catch` with `res.status(500)` in every route. One error handler, one place.
 
 # Validation and layered code
+RANK: medium
 Never trust input. TypeScript types vanish at runtime, so check every body, query and param with a schema library such as Zod.
 Split the backend into layers. Each one has a single job and knows only the layer below it.
 - Route/controller: read the request, call the service, send the response.
@@ -509,6 +520,7 @@ const service = makeNoteService(makeMemoryRepo());
 AVOID: Do not copy a 15-folder "clean architecture" template. Three layers you can explain beat ten you cannot.
 
 # SQL: SELECT, filters and NULL
+RANK: must
 SQL describes the result you want, not the steps. The database decides how to get it.
 The order you write is not the order it runs. It runs: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. So a column alias made in SELECT cannot be used in WHERE.
 NULL means unknown. Any comparison with NULL gives NULL, not true or false. Use `IS NULL`.
@@ -545,6 +557,7 @@ SELECT name FROM customers WHERE email IS NULL;
 AVOID: Do not use the Supabase table editor or an ORM this month. You need the raw language in your fingers.
 
 # Database design: keys and normalisation
+RANK: must
 Good design stores each fact once. If a customer's phone sits in 50 order rows, one update can leave 49 wrong copies.
 - 1NF: one value per cell, no lists in a column.
 - 2NF: every column depends on the whole key.
@@ -587,6 +600,7 @@ CREATE TABLE payments (id SERIAL PRIMARY KEY, fee_id INT NOT NULL REFERENCES fee
 AVOID: Do not store money in FLOAT. `0.1 + 0.2` is not `0.3`, and an interviewer will ask.
 
 # SQL joins
+RANK: must
 A join combines rows from two tables using a condition.
 - INNER JOIN: only rows that match on both sides.
 - LEFT JOIN: every row on the left, with NULLs where the right has no match.
@@ -625,6 +639,7 @@ LEFT JOIN order_items i ON i.order_id = o.id GROUP BY c.id, c.name;
 AVOID: Do not fix a wrong total by adding DISTINCT. Find the join that is multiplying rows.
 
 # GROUP BY and aggregates
+RANK: must
 GROUP BY turns many rows into one row per group. Every column in SELECT must either be in GROUP BY or inside an aggregate such as COUNT, SUM, AVG, MIN or MAX.
 Aggregates ignore NULL, except `COUNT(*)`, which counts rows.
 Conditional aggregation is the trick that solves half of all reporting questions: put a CASE inside SUM or COUNT.
@@ -658,6 +673,7 @@ HAVING 100.0 * SUM(CASE WHEN a.present THEN 1 ELSE 0 END) / COUNT(*) < 75;
 AVOID: Do not forget integer division. In PostgreSQL `3 / 4` is `0`. Multiply by `100.0` or cast first.
 
 # PostgreSQL from Node
+RANK: medium
 Use the `pg` library with a Pool. Opening a connection is slow, so the pool keeps some open and shares them between requests.
 Never build SQL by joining strings with user input. Use placeholders (`$1`, `$2`). The database then treats input as data, never as commands. This is how you stop SQL injection.
 Change your schema with migration files that are committed to Git, so every machine has the same database.
@@ -704,6 +720,7 @@ export const makePgRepo = (pool) => ({
 AVOID: Do not `SELECT *` in an API that has a password column. Name the columns you want to send.
 
 # Login: password hashing and sessions
+RANK: must
 Never store a password. Store a hash: a one-way result that cannot be turned back. Use a slow algorithm made for passwords, such as bcrypt or argon2.
 A salt is random data added to each password, so two people with the same password have different hashes. Bcrypt stores the salt inside the hash.
 A session stores login state on the server. The browser holds only a random id in a cookie. Logging out deletes the session, so it ends immediately.
@@ -745,6 +762,7 @@ const requireAuth = async (req, res, next) => {
 AVOID: Do not say "this email does not exist". It tells an attacker which emails are registered.
 
 # JWT, refresh tokens and authorisation
+RANK: must
 A JWT is a signed text with three parts: header, payload, signature. The server can verify it without a database lookup. It is signed, not encrypted: anyone can read the payload.
 The weakness is that you cannot easily cancel a JWT before it expires. So keep access tokens short (about 15 minutes) and use a longer refresh token, stored in the database, to get new ones.
 Authentication is who you are. Authorisation is what you may do. Check both on every request.
@@ -788,6 +806,7 @@ async function refresh(old) {
 AVOID: Do not put private data in a JWT payload. Paste any token into a decoder and you will see it in plain text.
 
 # Subqueries and CTEs
+RANK: must
 A subquery is a query inside another. A CTE (`WITH name AS (...)`) is a named subquery that you can read from top to bottom. Use CTEs to break a hard question into small steps.
 - A scalar subquery returns one value, such as an average.
 - A correlated subquery uses a column from the outer query, so logically it runs once per outer row.
@@ -833,6 +852,7 @@ JOIN (SELECT dept_id, AVG(salary) a FROM employees GROUP BY dept_id) d
 AVOID: Do not write one giant nested query in an interview. Say "I'll do this in steps" and use CTEs.
 
 # Window functions
+RANK: medium
 A window function computes across related rows but keeps every row. GROUP BY collapses them; a window does not.
 `OVER (PARTITION BY x ORDER BY y)` means: split into groups by x, order each by y, then calculate.
 - `ROW_NUMBER`: 1, 2, 3, 4. Always unique.
@@ -875,6 +895,7 @@ DELETE FROM customers WHERE id IN (
 AVOID: Do not skip this topic because it looks advanced. It is the most repeated part of SQL interviews.
 
 # Transactions and isolation
+RANK: medium
 A transaction groups steps so that all happen or none do. Money transfer is the classic case: if the debit works and the credit fails, both must be undone.
 ACID: Atomic (all or nothing), Consistent (rules hold), Isolated (parallel transactions do not see each other's half-done work), Durable (saved after commit).
 PostgreSQL's default isolation is Read Committed. The bug to know is the lost update: two requests read a balance of 100, both subtract, one change disappears.
@@ -913,6 +934,7 @@ await client.query("COMMIT");
 AVOID: Do not run transaction steps with `pool.query`. Each call may use a different connection, so your BEGIN protects nothing.
 
 # Indexes
+RANK: medium
 An index is a sorted side structure, like the index of a book. Without it the database reads every row (a sequential scan). With a B-tree index it jumps to the right place.
 Indexes are not free: every insert and update must also update them, and they take space.
 - Index the columns you filter, join and sort by.
@@ -951,6 +973,7 @@ CREATE INDEX ON big_orders (customer_id, order_date DESC);
 AVOID: Do not claim "I improved performance by 80%" on your resume unless you measured it. Today you get a true number.
 
 # Reading EXPLAIN
+RANK: low
 `EXPLAIN` shows the plan. `EXPLAIN ANALYZE` runs the query and shows real times. Read it from the most indented line outward.
 - Seq Scan: reads the whole table. Fine for small tables, bad for a few rows from a large one.
 - Index Scan: jumps using the index. Index Only Scan: never touches the table.

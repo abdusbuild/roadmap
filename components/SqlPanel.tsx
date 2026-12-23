@@ -5,6 +5,7 @@ import type { Sql } from "@/lib/plan";
 import { actions } from "@/lib/progress";
 import { runSql, type SqlResult } from "@/lib/runners";
 import { ByDepth } from "./Depth";
+import { CodeExample } from "./CodeLink";
 import { Editor, useCode } from "./Editor";
 import { Code, DataTable, Reveal, Rich } from "./Rich";
 
@@ -37,7 +38,7 @@ export function SqlPanel({ k, question: q, schema, teach }: Props) {
       <Reveal title="Show the tables">
         <Code>{tables}</Code><p>All rows are in the <Link href="/guide">Guide</Link>.</p>
       </Reveal>
-      <Reveal title="Show the answer"><Code>{q.c}</Code><p><Rich text={q.n} /></p></Reveal>
+      <Reveal title="Show the answer"><CodeExample lang="sql" title={q.s}>{q.c}</CodeExample><p><Rich text={q.n} /></p></Reveal>
     </>
   );
 }

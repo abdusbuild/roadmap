@@ -20,6 +20,7 @@
      "Yes. If a long-lived function (an event listener, a cache) closes over a large object, that object cannot be freed until the function itself is released."
     ]
    ],
+   "rank": "must",
    "code": "function counter() {\n  let n = 0;               // private\n  return { inc: () => ++n, get: () => n };\n}\nconst a = counter(), b = counter();\na.inc(); a.inc(); b.inc();\na.get(); // 2\nb.get(); // 1\n\nfor (var i = 0; i < 3; i++) setTimeout(() => console.log(i)); // 3 3 3\nfor (let j = 0; j < 3; j++) setTimeout(() => console.log(j)); // 0 1 2",
    "drill": "Write `debounce(fn, ms)` and `once(fn)` from an empty file. Debounce runs `fn` only after calls stop for `ms`. Once runs `fn` a single time and returns the first result forever.",
    "done": "Arguments and `this` reach the original function. You can explain which variable is closed over in each.",
@@ -43,6 +44,7 @@
      "Only the function is passed, not the object. The caller then calls it plainly, so `this` is lost. Wrap it in an arrow function or use `bind`."
     ]
    ],
+   "rank": "must",
    "code": "const user = {\n  name: \"Asha\",\n  hi() { return this.name; },\n  later() { return [1].map(() => this.name)[0]; } // arrow keeps this\n};\nuser.hi();              // \"Asha\"\nconst f = user.hi;\nf.call({ name: \"B\" });  // \"B\"\n// f() alone loses the object: TypeError in strict mode\n\nclass Animal { speak() { return \"...\"; } }\nclass Dog extends Animal { speak() { return super.speak() + \"woof\"; } }\nObject.getPrototypeOf(new Dog()) === Dog.prototype; // true",
    "drill": "Write your own `myBind` on `Function.prototype`, and an `EventEmitter` class with `on`, `off`, `emit` and `once`.",
    "done": "`off` removes only the right listener. `once` fires a single time. `myBind` supports early arguments.",
@@ -68,6 +70,7 @@
      "Your JavaScript is. Underneath, libuv uses a thread pool for file, DNS and some crypto work, and you can create worker threads yourself."
     ]
    ],
+   "rank": "must",
    "code": "console.log(\"A\");\nsetTimeout(() => console.log(\"B\"), 0);\nPromise.resolve().then(() => console.log(\"C\"));\n(async () => {\n  console.log(\"D\");\n  await null;\n  console.log(\"E\");\n})();\nconsole.log(\"F\");\n// A D F C E B",
    "drill": "On paper, predict the output of five snippets you write mixing `setTimeout`, `Promise.then`, `async/await` and `process.nextTick`. Then run them. Next, write `sleep(ms)` and `runInSequence(tasks)`, where tasks are functions that return promises.",
    "done": "All five predictions are right, or you can say exactly why one was wrong.",
@@ -94,6 +97,7 @@
      "`forEach` ignores the returned promises, so the code after it runs immediately. Use `for...of` for sequence or `Promise.all(arr.map(...))` for parallel."
     ]
    ],
+   "rank": "must",
    "code": "// slow: total = 1s + 1s\nconst u = await getUser(id);\nconst o = await getOrders(id);\n\n// fast: total = 1s\nconst [user, orders] = await Promise.all([getUser(id), getOrders(id)]);\n\nconst withTimeout = (p, ms) => Promise.race([\n  p,\n  new Promise((_, rej) => setTimeout(() => rej(new Error(\"timeout\")), ms)),\n]);",
    "drill": "Implement `promiseAll(list)` without using `Promise.all`, and `retry(fn, times, delayMs)` that waits longer after each failure.",
    "done": "Results keep the input order. An empty list resolves. `retry` throws the last error when all attempts fail.",
@@ -119,6 +123,7 @@
      "When keys are not strings, when you add and delete often, or when you need `size` and guaranteed insertion order."
     ]
    ],
+   "rank": "must",
    "code": "[10, 9, 1].sort();                 // [1, 10, 9]  text order!\n[10, 9, 1].sort((a, b) => a - b);  // [1, 9, 10]\n\nconst byCity = users.reduce((acc, u) => {\n  (acc[u.city] ??= []).push(u);\n  return acc;\n}, {});\n\n0 || 5   // 5   (|| replaces any falsy value)\n0 ?? 5   // 0   (?? replaces only null/undefined)",
    "drill": "Write `myMap`, `myFilter`, `myReduce` as plain functions. Then write `flatten(arr)` for any depth and `groupBy(arr, fn)`.",
    "done": "`myReduce` works with no initial value and throws on an empty array with no initial value.",
@@ -144,6 +149,7 @@
      "A union whose members share a literal field, such as `ok` or `type`. Checking that field tells TypeScript exactly which member it is."
     ]
    ],
+   "rank": "must",
    "code": "type Result =\n  | { ok: true; data: string[] }\n  | { ok: false; error: string };\n\nfunction show(r: Result): string {\n  if (r.ok) return r.data.join(\", \");  // data exists here\n  return r.error;                      // error exists here\n}\n\ntype Role = \"admin\" | \"teacher\" | \"student\";\nfunction label(r: Role): string {\n  switch (r) {\n    case \"admin\": return \"Admin\";\n    case \"teacher\": return \"Teacher\";\n    case \"student\": return \"Student\";\n    default: { const never: never = r; return never; } // new role? compile error\n  }\n}",
    "drill": "Model a payment that is `pending`, `paid` (with `paidAt` and `txnId`) or `failed` (with `reason`). Write `describe(p)` with an exhaustive switch and a type guard `isPaid(p)`.",
    "done": "Reading `txnId` on a failed payment is a compile error. Adding a `refunded` state breaks the build until you handle it.",
@@ -169,6 +175,7 @@
      "It produces a union of an object type's keys. For User above it is `\"id\" | \"email\" | \"password\"`."
     ]
    ],
+   "rank": "medium",
    "code": "function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {\n  return items.map(i => i[key]);\n}\npluck([{ id: 1, name: \"A\" }], \"name\"); // string[]\n// pluck([{ id: 1 }], \"age\");          // compile error\n\ninterface User { id: number; email: string; password: string }\ntype PublicUser = Omit<User, \"password\">;\ntype UpdateUser = Partial<Pick<User, \"email\" | \"password\">>;",
    "drill": "Write a typed `apiFetch<T>(url, parse)` that returns a `Result<T>`, where `parse` turns `unknown` into `T`. Then write a generic in-memory `Repository<T extends { id: string }>` with create, find, update and remove.",
    "done": "No `any` anywhere. `update` accepts only real fields and never allows `id` to change.",
@@ -194,6 +201,7 @@
      "`require` loads at runtime and can be called anywhere. `import` is static, so tools can analyse it, and it supports top-level `await`."
     ]
    ],
+   "rank": "medium",
    "code": "import { createReadStream, createWriteStream } from \"node:fs\";\nimport { pipeline } from \"node:stream/promises\";\nimport { createGzip } from \"node:zlib\";\n\nawait pipeline(\n  createReadStream(\"big.log\"),\n  createGzip(),\n  createWriteStream(\"big.log.gz\"),\n);\n\nconst server = app.listen(process.env.PORT ?? 3000);\nprocess.on(\"SIGTERM\", () => server.close(() => process.exit(0)));",
    "drill": "Build a command line tool `stats.ts` that reads a CSV line by line and prints total rows, and the sum and average of a chosen numeric column. Use `node:readline`.",
    "done": "It works on a file with a million rows without a memory jump. A missing file or wrong column gives a clear message and exit code 1.",
@@ -219,6 +227,7 @@
      "PUT sends the full new version and replaces the old one. PATCH sends only the fields to change."
     ]
    ],
+   "rank": "must",
    "code": "GET    /students?class=10&page=2     200 list\nPOST   /students                     201 + Location header\nGET    /students/42                  200 or 404\nPATCH  /students/42                  200\nDELETE /students/42                  204\nGET    /students/42/fees             200 nested resource\n\n// one error shape everywhere\n{ \"error\": { \"code\": \"EMAIL_TAKEN\", \"message\": \"Email already registered\" } }",
    "drill": "Design on paper the full API for a school fee system: students, invoices, payments. Then build the students part with Node's plain `http` module, without Express.",
    "done": "Every route has a method, path, body, success code and at least two error codes. You felt why Express exists.",
@@ -242,6 +251,7 @@
      "`app.use` runs for every method and for any path starting with its prefix. `app.get` runs only for GET on the exact route."
     ]
    ],
+   "rank": "must",
    "code": "class AppError extends Error {\n  constructor(public status: number, message: string) { super(message); }\n}\nconst app = express();\napp.use(express.json({ limit: \"100kb\" }));\n\napp.get(\"/users/:id\", async (req, res) => {\n  const user = await repo.find(req.params.id);\n  if (!user) throw new AppError(404, \"User not found\");\n  res.json(user);\n});\n\napp.use((req, res) => res.status(404).json({ error: \"Route not found\" }));\napp.use((err, req, res, next) => {\n  if (err instanceof AppError) return res.status(err.status).json({ error: err.message });\n  console.error(err);\n  res.status(500).json({ error: \"Something went wrong\" });\n});",
    "drill": "Build a notes API with Express and TypeScript: CRUD in memory, a request logger that prints method, path, status and time taken, and the central error handler above.",
    "done": "Invalid JSON returns 400, not an HTML error page. A thrown bug never shows its stack trace to the client.",
@@ -268,6 +278,7 @@
      "You can test business rules without HTTP, and reuse them from a queue job or a script."
     ]
    ],
+   "rank": "medium",
    "code": "import { z } from \"zod\";\nconst CreateStudent = z.object({\n  name: z.string().trim().min(2).max(80),\n  email: z.string().email(),\n  classNo: z.coerce.number().int().min(1).max(12),\n});\ntype CreateStudent = z.infer<typeof CreateStudent>;\n\nconst validate = (schema) => (req, res, next) => {\n  const r = schema.safeParse(req.body);\n  if (!r.success) return res.status(422).json({ error: r.error.issues });\n  req.body = r.data;   // cleaned, extra fields removed\n  next();\n};\nrouter.post(\"/students\", validate(CreateStudent), controller.create);",
    "drill": "Refactor yesterday's notes API into routes, service and repository. Add Zod validation and one rule: a user cannot have two notes with the same title (409).",
    "done": "The service file does not import Express. You could replace the in-memory repository without touching the service.",
@@ -291,6 +302,7 @@
      "If the subquery returns a single NULL, the whole condition is never true and you get zero rows. Use `NOT EXISTS`."
     ]
    ],
+   "rank": "must",
    "code": "SELECT name, city\nFROM customers\nWHERE city IN ('Delhi', 'Patna')\n  AND email IS NOT NULL\nORDER BY name\nLIMIT 10;\n\n-- the trap: this never returns a row\nSELECT * FROM customers WHERE email = NULL;\n\n-- replace NULL when showing it\nSELECT name, COALESCE(email, 'not given') FROM customers;",
    "drill": "Install PostgreSQL. Create the practice tables from the Guide tab by typing the CREATE TABLE statements yourself. Then write 10 SELECT queries of your own, each with a filter and an order.",
    "done": "You used `psql` and know `\\dt`, `\\d customers` and `\\q`. At least two queries deal with NULL.",
@@ -318,6 +330,7 @@
      "When reads are far more frequent than writes and joins are measured to be slow, or to record history. An order must keep the price at purchase time, even if the product price changes later."
     ]
    ],
+   "rank": "must",
    "code": "CREATE TABLE enrolments (\n  student_id INT NOT NULL REFERENCES students(id) ON DELETE CASCADE,\n  course_id  INT NOT NULL REFERENCES courses(id),\n  joined_on  DATE NOT NULL DEFAULT CURRENT_DATE,\n  fee_paise  INT NOT NULL CHECK (fee_paise >= 0),\n  PRIMARY KEY (student_id, course_id)\n);",
    "drill": "Design the database for a coaching institute: students, teachers, batches, attendance, fees and payments. Draw it, then write every CREATE TABLE with constraints.",
    "done": "A student cannot be marked twice for the same batch and date. Money is an integer or NUMERIC, never FLOAT. You can say why each foreign key is where it is.",
@@ -344,6 +357,7 @@
      "ON decides what counts as a match. WHERE filters the final rows. Filtering the right table in WHERE removes the unmatched rows."
     ]
    ],
+   "rank": "must",
    "code": "-- customers and their orders, including customers with none\nSELECT c.name, COUNT(o.id) AS orders\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'\nGROUP BY c.id, c.name;\n-- the status filter is in ON, so customers with 0 orders stay\n\n-- customers who never ordered\nSELECT c.name\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;",
    "drill": "On the practice database, write: every order with customer name, every employee with manager name, products never sold, and total items per customer including zero.",
    "done": "You predicted the number of rows before running each query.",
@@ -367,6 +381,7 @@
      "Not in standard SQL or PostgreSQL, because HAVING runs before SELECT. MySQL allows it. Repeat the expression or use a CTE."
     ]
    ],
+   "rank": "must",
    "code": "SELECT customer_id,\n       COUNT(*) AS total,\n       SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END) AS paid,\n       SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled\nFROM orders\nWHERE order_date >= '2026-01-01'   -- filter rows first\nGROUP BY customer_id\nHAVING COUNT(*) >= 2               -- then filter groups\nORDER BY total DESC;\n\n-- PostgreSQL also has: COUNT(*) FILTER (WHERE status = 'paid')",
    "drill": "Write queries for a school dashboard on your coaching database: attendance percentage per student, fees due per batch, and students below 75% attendance.",
    "done": "Attendance percent has decimals (watch integer division). Students with no attendance rows are handled on purpose.",
@@ -390,6 +405,7 @@
      "Two requests can both check, both find nothing, and both insert. Only the database constraint closes that gap."
     ]
    ],
+   "rank": "medium",
    "code": "import { Pool } from \"pg\";\nexport const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });\n\n// WRONG: email = \"' OR '1'='1\" returns everyone\nawait pool.query(`SELECT * FROM users WHERE email = '${email}'`);\n\n// RIGHT\nconst { rows } = await pool.query(\n  \"SELECT id, name FROM users WHERE email = $1\", [email]);\n\ntry {\n  await pool.query(\"INSERT INTO users(email) VALUES ($1)\", [email]);\n} catch (e) {\n  if (e.code === \"23505\") throw new AppError(409, \"Email already registered\");\n  throw e;\n}",
    "drill": "Replace the in-memory repository of your notes API with PostgreSQL. Write `001_init.sql` and a small script that runs it.",
    "done": "Restarting the server keeps the data. Sending `' OR 1=1 --` as a title just saves that text.",
@@ -413,6 +429,7 @@
      "It is built to be fast, so an attacker can try billions of guesses per second. Bcrypt is deliberately slow and its cost can be raised."
     ]
    ],
+   "rank": "must",
    "code": "import bcrypt from \"bcrypt\";\nconst hash = await bcrypt.hash(password, 12);\n\nconst user = await repo.findByEmail(email);\nconst ok = user && await bcrypt.compare(password, user.password_hash);\nif (!ok) throw new AppError(401, \"Invalid email or password\"); // same text for both\n\nres.cookie(\"sid\", sessionId, {\n  httpOnly: true,      // JavaScript cannot read it\n  secure: true,        // HTTPS only\n  sameSite: \"lax\",     // helps against CSRF\n  maxAge: 7 * 864e5,\n});",
    "drill": "Add signup, login, logout and `GET /me` with sessions stored in a PostgreSQL table. Write a `requireAuth` middleware.",
    "done": "Wrong email and wrong password give the same message. The hash never appears in any response. Logout makes the old cookie useless.",
@@ -436,6 +453,7 @@
      "An httpOnly, secure cookie. localStorage can be read by any script, so one XSS bug leaks the token."
     ]
    ],
+   "rank": "must",
    "code": "const access = jwt.sign({ sub: user.id, role: user.role },\n  process.env.JWT_SECRET, { expiresIn: \"15m\" });\n\nconst auth = (req, res, next) => {\n  const token = req.headers.authorization?.split(\" \")[1];\n  try {\n    req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: [\"HS256\"] });\n    next();\n  } catch { next(new AppError(401, \"Invalid or expired token\")); }\n};\nconst allow = (...roles) => (req, res, next) =>\n  roles.includes(req.user.role) ? next() : next(new AppError(403, \"Not allowed\"));\n\n// ownership check: the bug most beginners miss\n\"SELECT * FROM notes WHERE id = $1 AND user_id = $2\"",
    "drill": "Build a JWT version of auth on a branch: access token, rotating refresh token, roles `admin` and `user`, and ownership checks on notes.",
    "done": "User A gets 404 for user B's note. A used refresh token cannot be used again.",
@@ -461,6 +479,7 @@
      "Both work for a match test and often get the same plan. For the negative form use NOT EXISTS, because NOT IN breaks when a NULL is present."
     ]
    ],
+   "rank": "must",
    "code": "WITH totals AS (\n  SELECT customer_id, SUM(amount) AS spent\n  FROM orders WHERE status = 'paid'\n  GROUP BY customer_id\n)\nSELECT c.name, t.spent\nFROM totals t JOIN customers c ON c.id = t.customer_id\nWHERE t.spent > (SELECT AVG(spent) FROM totals);\n\nWITH RECURSIVE chain AS (\n  SELECT id, name, manager_id, 1 AS level FROM employees WHERE manager_id IS NULL\n  UNION ALL\n  SELECT e.id, e.name, e.manager_id, c.level + 1\n  FROM employees e JOIN chain c ON e.manager_id = c.id\n)\nSELECT * FROM chain ORDER BY level;",
    "drill": "Write \"customers who bought every product in category X\" and \"employees earning more than their department average\", each in two different ways.",
    "done": "You can say out loud what each CTE step returns before running it.",
@@ -489,6 +508,7 @@
      "Number the rows with ROW_NUMBER partitioned by the duplicate columns, then delete rows where the number is above 1."
     ]
    ],
+   "rank": "medium",
    "code": "-- top 2 salaries in each department\nWITH r AS (\n  SELECT name, dept_id, salary,\n         DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rk\n  FROM employees\n)\nSELECT * FROM r WHERE rk <= 2;\n\nSELECT order_date, amount,\n       SUM(amount) OVER (ORDER BY order_date, id) AS running,\n       amount - LAG(amount) OVER (ORDER BY order_date, id) AS change\nFROM orders;",
    "drill": "On the practice data, write from memory: top N per group, running total, month over month change, and removing duplicates.",
    "done": "All four in under 25 minutes with no notes.",
@@ -512,6 +532,7 @@
      "Two transactions each hold a lock the other needs. PostgreSQL detects it and cancels one. Prevent it by always locking rows in the same order, and retry when it happens."
     ]
    ],
+   "rank": "medium",
    "code": "const client = await pool.connect();\ntry {\n  await client.query(\"BEGIN\");\n  const { rows } = await client.query(\n    \"SELECT stock FROM products WHERE id = $1 FOR UPDATE\", [id]); // lock the row\n  if (rows[0].stock < qty) throw new AppError(409, \"Out of stock\");\n  await client.query(\"UPDATE products SET stock = stock - $1 WHERE id = $2\", [qty, id]);\n  await client.query(\"INSERT INTO orders ...\");\n  await client.query(\"COMMIT\");\n} catch (e) {\n  await client.query(\"ROLLBACK\");\n  throw e;\n} finally { client.release(); }",
    "drill": "Build `POST /transfer` between two accounts. Then write a script that sends 50 parallel transfers and check that the total money never changes.",
    "done": "The total is exact after the test. Remove the lock, run it again and see it break.",
@@ -538,6 +559,7 @@
      "The index is sorted from the first letter. With a wildcard at the start there is no place to jump to. Use a trigram index or full-text search."
     ]
    ],
+   "rank": "medium",
    "code": "CREATE INDEX idx_orders_cust_date ON orders (customer_id, order_date DESC);\n-- serves: WHERE customer_id = 5 ORDER BY order_date DESC LIMIT 20\n\nCREATE INDEX idx_pending ON orders (created_at) WHERE status = 'pending'; -- partial\n\n-- index not used: function on the column\nWHERE LOWER(email) = 'a@b.com'\nCREATE INDEX idx_email_lower ON customers (LOWER(email)); -- fix",
    "drill": "Make a separate `big_orders` table and insert 500,000 rows with `generate_series`. Time three queries, add the right index for each, and time them again. Write down before and after.",
    "done": "You have a table of real numbers from your own machine to quote in interviews.",
@@ -563,6 +585,7 @@
      "The table is small, the query returns many rows, statistics are old, or the condition wraps the column in a function."
     ]
    ],
+   "rank": "low",
    "code": "EXPLAIN ANALYZE\nSELECT * FROM orders WHERE customer_id = 77;\n\nSeq Scan on orders  (cost=0.00..9500 rows=50) (actual time=0.2..48.1 rows=52 loops=1)\n  Filter: (customer_id = 77)\n  Rows Removed by Filter: 499948     <- the smell: read 500k to keep 52\n\n-- after the index\nIndex Scan using idx_orders_cust on orders (actual time=0.03..0.11 rows=52 loops=1)",
    "drill": "Take three queries from yesterday. Save their EXPLAIN ANALYZE output before and after indexing, and write two sentences explaining each.",
    "done": "You can point to the exact line that was slow.",
@@ -588,6 +611,7 @@
      "No. Coverage shows which lines ran, not whether you checked the right thing. Aim to cover business rules and error paths."
     ]
    ],
+   "rank": "medium",
    "code": "import { describe, it, expect, vi } from \"vitest\";\n\ndescribe(\"note service\", () => {\n  it(\"rejects a duplicate title\", async () => {\n    const repo = { findByTitle: vi.fn().mockResolvedValue({ id: 1 }), insert: vi.fn() };\n    const service = makeNoteService(repo);\n\n    await expect(service.create(7, { title: \"A\" }))\n      .rejects.toMatchObject({ status: 409 });\n    expect(repo.insert).not.toHaveBeenCalled();\n  });\n});",
    "drill": "Write 10 unit tests for your notes service: success, duplicate title, not found, wrong owner, and edge cases of validation.",
    "done": "The suite runs in under 2 seconds. Break one rule in the code on purpose and a test fails.",
@@ -610,6 +634,7 @@
      "One that passes and fails without code changes, usually from timing, shared data or real time. Fix the cause; don't just rerun it."
     ]
    ],
+   "rank": "medium",
    "code": "import request from \"supertest\";\nimport { app } from \"../src/app\";\n\nbeforeEach(() => pool.query(\"TRUNCATE users, notes RESTART IDENTITY CASCADE\"));\n\nit(\"creates a note for the logged-in user\", async () => {\n  const agent = request.agent(app);     // keeps cookies\n  await agent.post(\"/signup\").send({ email: \"a@x.com\", password: \"Passw0rd!\" });\n  const res = await agent.post(\"/notes\").send({ title: \"Hello\" });\n\n  expect(res.status).toBe(201);\n  expect(res.body).toMatchObject({ title: \"Hello\" });\n});\n\nit(\"needs login\", () => request(app).get(\"/notes\").expect(401));",
    "drill": "Add integration tests for signup, login, logout, create note, list notes, and reading another user's note.",
    "done": "At least 8 tests, all passing from a clean clone with one command.",
@@ -633,6 +658,7 @@
      "Build tools stay in the first stage. The final image has only what is needed to run, so it is smaller and has less to attack."
     ]
    ],
+   "rank": "medium",
    "code": "FROM node:22-alpine AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM node:22-alpine\nWORKDIR /app\nENV NODE_ENV=production\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY --from=build /app/dist ./dist\nUSER node\nEXPOSE 3000\nCMD [\"node\", \"dist/server.js\"]",
    "drill": "Write a Dockerfile and `.dockerignore` for your notes API. Build it, run it, and connect it to PostgreSQL on your machine.",
    "done": "The second build after a small code change takes seconds. The container does not run as root. You compared image size before and after multi-stage.",
@@ -656,6 +682,7 @@
      "Host port on the left, container port on the right."
     ]
    ],
+   "rank": "low",
    "code": "services:\n  api:\n    build: .\n    ports: [\"3000:3000\"]\n    environment:\n      DATABASE_URL: postgres://app:app@db:5432/notes\n    depends_on:\n      db: { condition: service_healthy }\n  db:\n    image: postgres:17-alpine\n    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: notes }\n    volumes: [\"pgdata:/var/lib/postgresql/data\"]\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U app -d notes\"]\n      interval: 3s\n      retries: 10\nvolumes:\n  pgdata:",
    "drill": "Write a compose file with API, PostgreSQL and automatic migrations. Delete everything and bring it back with one command.",
    "done": "`docker compose up --build` on a clean clone gives a working API. Data survives `docker compose down`.",
@@ -678,6 +705,7 @@
      "In the repository's encrypted secrets, read as `${{ secrets.NAME }}`. Never in the YAML file or in logs."
     ]
    ],
+   "rank": "low",
    "code": "name: ci\non:\n  push: { branches: [main] }\n  pull_request:\njobs:\n  test:\n    runs-on: ubuntu-latest\n    services:\n      postgres:\n        image: postgres:17-alpine\n        env: { POSTGRES_PASSWORD: test }\n        ports: [\"5432:5432\"]\n        options: --health-cmd pg_isready --health-interval 5s --health-retries 10\n    env:\n      DATABASE_URL: postgres://postgres:test@localhost:5432/postgres\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: 22, cache: npm }\n      - run: npm ci\n      - run: npx tsc --noEmit\n      - run: npm test",
    "drill": "Add CI to your project. Open a pull request with a broken test, see it blocked, fix it and merge. Add the status badge to your README.",
    "done": "`main` is protected, so a red build cannot be merged.",
@@ -705,6 +733,7 @@
      "Reading or changing traffic on the way, and fake servers. It does not protect against bugs in your own app."
     ]
    ],
+   "rank": "must",
    "code": "dig example.com +short          # DNS lookup\ncurl -v https://example.com     # see TLS and headers\nss -ltnp                        # what listens on which port\nps aux | grep node              # is my process alive\ndf -h ; free -m                 # disk and memory\ntail -f /var/log/nginx/error.log\nchmod 600 key.pem",
    "drill": "Practise in a Linux shell (WSL is fine): find the process on port 3000 and stop it, find the 5 largest files in a folder, count 500 errors in a log. Then record yourself explaining \"what happens when you open a URL\" in under 3 minutes.",
    "done": "No notes in the recording. You listened to it and fixed one weak part.",
@@ -730,6 +759,7 @@
      "Vertical means a bigger server: simple, but it has a limit and one point of failure. Horizontal means more servers behind a load balancer."
     ]
    ],
+   "rank": "low",
    "code": "# on a fresh Ubuntu server\nssh -i key.pem ubuntu@<ip>\nsudo apt update && sudo apt install -y docker.io docker-compose-v2\nsudo usermod -aG docker ubuntu     # log out and in again\n\n# security group\n22   SSH    only your IP\n80   HTTP   everyone\n443  HTTPS  everyone\n5432        nobody from the internet",
    "drill": "Create an AWS account, turn on MFA and set a budget alert before anything else. Launch a small server, connect over SSH and run your Docker image on it.",
    "done": "Your API answers on the public IP. The budget alert exists. You stopped or deleted what you do not need.",
@@ -753,6 +783,7 @@
      "Keep public access blocked. Give presigned GET links, or put a CDN in front that is allowed to read the bucket."
     ]
    ],
+   "rank": "low",
    "code": "import { S3Client, PutObjectCommand } from \"@aws-sdk/client-s3\";\nimport { getSignedUrl } from \"@aws-sdk/s3-request-presigner\";\n\napp.post(\"/uploads\", requireAuth, async (req, res) => {\n  const { type } = req.body;\n  if (![\"image/png\", \"image/jpeg\"].includes(type))\n    throw new AppError(422, \"Only PNG or JPEG\");\n  const key = `users/${req.user.id}/${crypto.randomUUID()}`;\n  const url = await getSignedUrl(s3,\n    new PutObjectCommand({ Bucket: BUCKET, Key: key, ContentType: type }),\n    { expiresIn: 60 });\n  res.json({ url, key });\n});",
    "drill": "Add an avatar upload to your project using a presigned URL. Store only the key in PostgreSQL.",
    "done": "The bucket is private. A PDF is refused. The link stops working after a minute.",
@@ -775,6 +806,7 @@
      "The proxy works but the app behind it does not answer. Check that the app is running, on the right port, and read its logs. 504 means it answered too slowly."
     ]
    ],
+   "rank": "low",
    "code": "server {\n  listen 443 ssl;\n  server_name api.example.com;\n  ssl_certificate     /etc/letsencrypt/live/api.example.com/fullchain.pem;\n  ssl_certificate_key /etc/letsencrypt/live/api.example.com/privkey.pem;\n  client_max_body_size 5m;\n\n  location / {\n    proxy_pass http://127.0.0.1:3000;\n    proxy_set_header Host $host;\n    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n    proxy_set_header X-Forwarded-Proto $scheme;\n  }\n}",
    "drill": "Put a proxy with HTTPS in front of your deployed API. If you have no domain, use a free subdomain or run it locally with self-signed certificates.",
    "done": "HTTP redirects to HTTPS. Port 3000 is closed to the internet. Stop the app and see the 502 yourself.",
@@ -800,6 +832,7 @@
      "They show what your slowest users feel. An average of 100 ms can hide 1 in 20 people waiting 5 seconds."
     ]
    ],
+   "rank": "low",
    "code": "const Env = z.object({\n  DATABASE_URL: z.string().url(),\n  JWT_SECRET: z.string().min(32),\n  PORT: z.coerce.number().default(3000),\n});\nexport const env = Env.parse(process.env);   // crash early, clearly\n\napp.use((req, res, next) => {\n  req.id = req.get(\"x-request-id\") ?? crypto.randomUUID();\n  req.log = logger.child({ reqId: req.id });\n  res.set(\"x-request-id\", req.id);\n  next();\n});\napp.get(\"/health\", async (_, res) => {\n  await pool.query(\"SELECT 1\");\n  res.json({ ok: true });\n});",
    "drill": "Add structured logs with request ids, a health route, startup config checks and an uptime alert to your deployed project.",
    "done": "Given a request id, you can find every log line for it. Removing a variable stops the app with a clear message.",
@@ -823,6 +856,7 @@
      "A popular key expires and thousands of requests hit the database together. Fix it with a short lock, slightly random TTLs, or by refreshing early."
     ]
    ],
+   "rank": "medium",
    "code": "async function getProduct(id) {\n  const key = `product:${id}`;\n  const hit = await redis.get(key);\n  if (hit) return JSON.parse(hit);\n\n  const p = await repo.find(id);\n  if (p) await redis.set(key, JSON.stringify(p), \"EX\", 300);   // ioredis\n  return p;\n}\nasync function updateProduct(id, patch) {\n  const p = await repo.update(id, patch);\n  await redis.del(`product:${id}`);\n  return p;\n}",
    "drill": "Cache one slow endpoint of your project. Measure it with 200 requests before and after. Handle Redis being down.",
    "done": "You have before and after numbers. Stopping Redis makes the app slower, not broken.",
@@ -848,6 +882,7 @@
      "Each has its own count, so the real limit becomes three times higher, and it resets on every deploy."
     ]
    ],
+   "rank": "low",
    "code": "class TokenBucket {\n  constructor(capacity, perSec) {\n    this.cap = capacity; this.rate = perSec;\n    this.tokens = capacity; this.last = Date.now();\n  }\n  take() {\n    const now = Date.now();\n    this.tokens = Math.min(this.cap, this.tokens + (now - this.last) / 1000 * this.rate);\n    this.last = now;\n    if (this.tokens < 1) return false;\n    this.tokens -= 1;\n    return true;\n  }\n}",
    "drill": "Build a Redis fixed-window limiter as Express middleware from scratch: 5 login attempts per minute per email plus IP.",
    "done": "The sixth try gives 429 with `Retry-After`. A script with 20 parallel requests cannot pass more than 5.",
@@ -870,6 +905,7 @@
      "A queue reacts to an event now and spreads the work. Cron runs at a fixed time, such as a nightly report. Often cron adds jobs to a queue."
     ]
    ],
+   "rank": "low",
    "code": "import { Queue, Worker } from \"bullmq\";\nconst emails = new Queue(\"emails\", { connection });\n\nawait emails.add(\"receipt\", { orderId }, {\n  jobId: `receipt-${orderId}`,              // no duplicates while it exists\n  attempts: 5,\n  backoff: { type: \"exponential\", delay: 1000 },\n});\n\nnew Worker(\"emails\", async (job) => {\n  const o = await repo.order(job.data.orderId);\n  if (o.receipt_sent_at) return;            // idempotent\n  await mailer.sendReceipt(o);\n  await repo.markReceiptSent(o.id);\n}, { connection, concurrency: 5 });",
    "drill": "Move one slow task in your project to a queue with retries. Make the worker crash halfway and see what happens.",
    "done": "The API answers in under 100 ms. Killing the worker loses no job. Running a job twice does not send two emails.",
@@ -894,6 +930,7 @@
      "Log queries per request. If the number grows with the list size, you have it."
     ]
    ],
+   "rank": "medium",
    "code": "-- cursor, newest first; id breaks ties\nSELECT id, title, created_at FROM posts\nWHERE (created_at, id) < ($1, $2)\nORDER BY created_at DESC, id DESC\nLIMIT 21;                      -- one extra tells you if there is a next page\n\n// N+1\nfor (const p of posts) p.author = await getUser(p.author_id);\n\n// fixed: 2 queries\nconst ids = [...new Set(posts.map(p => p.author_id))];\nconst { rows } = await pool.query(\"SELECT id, name FROM users WHERE id = ANY($1)\", [ids]);\nconst byId = new Map(rows.map(u => [u.id, u]));\nposts.forEach(p => { p.author = byId.get(p.author_id); });",
    "drill": "Add cursor pagination to a list in your project, and find and fix one N+1. Count queries before and after.",
    "done": "Page 500 is as fast as page 1. Inserting a row while paging causes no duplicates.",
@@ -921,6 +958,7 @@
      "XSS runs the attacker's code inside your site. CSRF uses the victim's logged-in browser to send an unwanted request, without running code on your site."
     ]
    ],
+   "rank": "medium",
    "code": "app.use(helmet());\napp.use(cors({ origin: [\"https://app.example.com\"], credentials: true }));\napp.use(express.json({ limit: \"100kb\" }));\n\n// wrong: trusts the id alone\nSELECT * FROM orders WHERE id = $1\n// right\nSELECT * FROM orders WHERE id = $1 AND customer_id = $2",
    "drill": "Attack your own project. Try another user's id, a script tag in every text field, SQL in every input, a huge body, and 100 login attempts. Fix what breaks.",
    "done": "A written list of five attempts with the result and the fix. This is a great interview story.",
@@ -946,6 +984,7 @@
      "Controlled: React state holds the value and updates on each key press. Uncontrolled: the DOM holds it and you read it with a ref or on submit."
     ]
    ],
+   "rank": "must",
    "code": "setCount(c => c + 1);                       // safe\nsetUser(u => ({ ...u, name: \"New\" }));      // new object\nsetItems(xs => xs.filter(x => x.id !== id));\n\nfunction Cart({ items }) {\n  const total = items.reduce((s, i) => s + i.price * i.qty, 0); // derived, not state\n  return (\n    <>\n      <ul>{items.map(i => <li key={i.id}>{i.name}</li>)}</ul>\n      <p>Total: {total}</p>\n    </>\n  );\n}",
    "drill": "Machine coding: build a todo app with add, edit, delete, filter and a live count in React with TypeScript. 45 minutes, no AI, no CSS library.",
    "done": "Works with the keyboard. The count is derived. Items keep identity when deleting from the middle.",
@@ -969,6 +1008,7 @@
      "Strict Mode mounts, unmounts and mounts again to show missing cleanup. It does not happen in production."
     ]
    ],
+   "rank": "must",
    "code": "useEffect(() => {\n  const ctrl = new AbortController();\n  setState({ status: \"loading\" });\n  fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })\n    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })\n    .then(data => setState({ status: \"ok\", data }))\n    .catch(e => {\n      if (e.name !== \"AbortError\") setState({ status: \"error\", error: e.message });\n    });\n  return () => ctrl.abort();   // cancel the old search\n}, [q]);",
    "drill": "Machine coding: an autocomplete search with debounce, loading, empty and error states, keyboard arrows and Enter. 60 minutes, no AI.",
    "done": "Fast typing never shows an old result. All four states are visible.",
@@ -996,6 +1036,7 @@
      "Changing a ref does not re-render. Use it for DOM nodes, timers and values the screen does not show."
     ]
    ],
+   "rank": "must",
    "code": "const Row = React.memo(function Row({ item, onPick }) {\n  return <li onClick={() => onPick(item.id)}>{item.name}</li>;\n});\nfunction List({ items }) {\n  const [picked, setPicked] = useState(null);\n  const onPick = useCallback((id) => setPicked(id), []); // stable, so memo works\n  const sorted = useMemo(() => [...items].sort(byName), [items]);\n  return <ul>{sorted.map(i => <Row key={i.id} item={i} onPick={onPick} />)}</ul>;\n}",
    "drill": "Machine coding: a star rating, an accordion and a modal as reusable components. Then write `useLocalStorage`. 75 minutes total.",
    "done": "The modal closes with Escape and returns focus. The rating works with the keyboard.",
@@ -1022,6 +1063,7 @@
      "When SEO, first load speed or server rendering matter. For an internal dashboard, plain React with Vite is simpler."
     ]
    ],
+   "rank": "medium",
    "code": "// app/products/[id]/page.tsx  : server component\nexport default async function Page({ params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const product = await getProduct(id);   // direct database call is fine here\n  if (!product) notFound();\n  return (\n    <main>\n      <h1>{product.name}</h1>\n      <AddToCart id={product.id} />       {/* small client component */}\n    </main>\n  );\n}",
    "drill": "Take one existing Next.js project of yours. List every route, how it is rendered and why. Move `\"use client\"` as low in the tree as you can on two pages.",
    "done": "You measured page JavaScript before and after. You can defend each rendering choice.",
@@ -1045,6 +1087,7 @@
      "Close to the data, in every action and query. Middleware is good for redirects, but it must not be your only check."
     ]
    ],
+   "rank": "medium",
    "code": "\"use server\";\nexport async function createNote(prev: State, form: FormData): Promise<State> {\n  const user = await getUser();\n  if (!user) return { error: \"Please log in\" };\n  const parsed = NoteInput.safeParse({ title: form.get(\"title\") });\n  if (!parsed.success) return { error: \"Title is required\" };\n  await db.insertNote(user.id, parsed.data);\n  revalidatePath(\"/notes\");\n  return { error: null };\n}\n\n\"use client\";\nconst [state, action, pending] = useActionState(createNote, { error: null });\n<form action={action}>\n  <input name=\"title\" />\n  <button disabled={pending}>Save</button>\n  {state.error && <p role=\"alert\">{state.error}</p>}\n</form>",
    "drill": "Build notes CRUD in Next.js with Server Actions, validation, pending state and an error message, connected to your PostgreSQL.",
    "done": "Works with a slow network. Calling the action while logged out changes nothing.",
@@ -1071,6 +1114,7 @@
      "A private folder of packages for one project, so two projects can use different versions."
     ]
    ],
+   "rank": "low",
    "code": "python -m venv .venv && source .venv/bin/activate\n\nname = \"Asha\"\nnums = [3, 1, 2]\nprint(f\"{name} has {len(nums)} items\")\n\nfor i, n in enumerate(nums):\n    print(i, n)\n\nages = {\"a\": 20, \"b\": 25}\nfor k, v in ages.items():\n    print(k, v)\nages.get(\"z\", 0)     # 0, no error\n\nfirst, *rest = nums  # 3, [1, 2]\nnums[-1]             # 2, last item\nnums[::-1]           # reversed copy",
    "drill": "Rewrite five DSA problems you already solved in JavaScript in Python: two sum, valid anagram, valid parentheses, max subarray, binary search.",
    "done": "All five in 60 minutes using Python style, not translated JavaScript.",
@@ -1094,6 +1138,7 @@
      "A list holds everything in memory. A generator makes items as you ask, and can be used only once."
     ]
    ],
+   "rank": "low",
    "code": "squares = [n * n for n in range(10) if n % 2 == 0]\nby_id = {u[\"id\"]: u for u in users}\n\nfrom collections import Counter, defaultdict\nCounter(\"banana\").most_common(1)     # [('a', 3)]\ngroups = defaultdict(list)\nfor u in users:\n    groups[u[\"city\"]].append(u)\n\ndef read_rows(path):\n    with open(path) as f:\n        for line in f:\n            yield line.rstrip(\"\\n\").split(\",\")\n\ntry:\n    n = int(text)\nexcept ValueError:\n    n = 0",
    "drill": "Write a script that reads a sales CSV and prints total by month, the top 5 products and rows with bad data. Use only the standard library.",
    "done": "Bad rows are counted and reported, not hidden, and do not stop the script.",
@@ -1117,6 +1162,7 @@
      "A static method gets nothing automatically. A class method gets the class as its first argument and is often used as a second constructor."
     ]
    ],
+   "rank": "low",
    "code": "from dataclasses import dataclass\nimport functools, time\n\n@dataclass\nclass Student:\n    name: str\n    marks: list[int]\n\n    @property\n    def average(self) -> float:\n        return sum(self.marks) / len(self.marks) if self.marks else 0.0\n\ndef timed(fn):\n    @functools.wraps(fn)\n    def wrapper(*args, **kwargs):\n        t = time.perf_counter()\n        try:\n            return fn(*args, **kwargs)\n        finally:\n            print(fn.__name__, f\"{time.perf_counter() - t:.3f}s\")\n    return wrapper",
    "drill": "Write a `retry(times, delay)` decorator with increasing delay, and a bank account class with deposit, withdraw and clear errors.",
    "done": "`retry` keeps the function's name, returns its value, and raises the last error.",
@@ -1139,6 +1185,7 @@
      "`async def` with async libraries. Plain `def` with blocking ones, so FastAPI uses a thread and the event loop stays free."
     ]
    ],
+   "rank": "low",
    "code": "from fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, Field\n\napp = FastAPI()\n\nclass NoteIn(BaseModel):\n    title: str = Field(min_length=1, max_length=200)\n    body: str = \"\"\n\nclass NoteOut(NoteIn):\n    id: int\n\nnotes: dict[int, NoteOut] = {}\n\n@app.post(\"/notes\", response_model=NoteOut, status_code=201)\ndef create(note: NoteIn):\n    n = NoteOut(id=len(notes) + 1, **note.model_dump())\n    notes[n.id] = n\n    return n\n\n@app.get(\"/notes/{note_id}\", response_model=NoteOut)\ndef get(note_id: int):\n    if note_id not in notes:\n        raise HTTPException(404, \"Note not found\")\n    return notes[note_id]",
    "drill": "Rebuild your notes API in FastAPI: CRUD in memory, validation, 404s, a query filter and 5 tests with `TestClient`.",
    "done": "Everything works from `/docs`. Invalid input gives 422 without code from you.",
@@ -1161,6 +1208,7 @@
      "No. It is psycopg's placeholder and the values are sent separately, so it is safe. An f-string would not be."
     ]
    ],
+   "rank": "low",
    "code": "from contextlib import asynccontextmanager\nfrom typing import Annotated\nfrom fastapi import Depends, FastAPI, HTTPException\nfrom psycopg_pool import ConnectionPool\nfrom psycopg.rows import dict_row\n\npool = ConnectionPool(DATABASE_URL, open=False, kwargs={\"row_factory\": dict_row})\n\n@asynccontextmanager\nasync def lifespan(app):\n    pool.open()\n    yield\n    pool.close()\n\napp = FastAPI(lifespan=lifespan)\n\ndef get_conn():\n    with pool.connection() as conn:   # commits, or rolls back on error\n        yield conn\nConn = Annotated[object, Depends(get_conn)]\n\n@app.get(\"/notes/{note_id}\")\ndef get_note(note_id: int, conn: Conn):\n    row = conn.execute(\"SELECT id, title FROM notes WHERE id = %s\", (note_id,)).fetchone()\n    if not row:\n        raise HTTPException(404, \"Note not found\")\n    return row",
    "drill": "Connect yesterday's API to PostgreSQL. Add a `current_user` dependency and ownership checks. Run it in Docker.",
    "done": "Same behaviour as your Node API. You can compare the two frameworks in one minute.",
@@ -1187,6 +1235,7 @@
      "Your key would be public. Call it from your server, where you can also check login, limits and cost."
     ]
    ],
+   "rank": "medium",
    "code": "from anthropic import Anthropic\nclient = Anthropic()                # key comes from the environment\n\nmsg = client.messages.create(\n    model=MODEL,                    # keep the name in config, models change\n    max_tokens=500,\n    system=\"You help students. Answer in simple English.\",\n    messages=[{\"role\": \"user\", \"content\": \"Explain recursion in 3 lines.\"}],\n)\nprint(msg.content[0].text)\nprint(msg.usage.input_tokens, msg.usage.output_tokens, msg.stop_reason)",
    "drill": "Build `POST /ask` in FastAPI that calls a model, with a timeout, retry on rate limit, a maximum input length and a log of tokens per request.",
    "done": "You can state the cost of one request. A provider failure gives a clean 503, not a crash.",
@@ -1210,6 +1259,7 @@
      "Retry once and include the error message. If it fails again, send it to a person. Never save unvalidated output."
     ]
    ],
+   "rank": "low",
    "code": "class Invoice(BaseModel):\n    vendor: str\n    total_paise: int = Field(ge=0)\n    due_date: date | None = None\n\nPROMPT = \"\"\"Extract the invoice fields from the text in <invoice>.\nIf a field is not present, use null. Do not guess.\nAmounts are in rupees; return paise as an integer.\n<invoice>\n{text}\n</invoice>\"\"\"\n\ndef parse(raw: str) -> Invoice:\n    try:\n        return Invoice.model_validate_json(raw)\n    except ValidationError as e:\n        raise NeedsReview(str(e))",
    "drill": "Build an extractor for messy text, such as WhatsApp enquiries to a school: name, class, phone, intent. Collect 20 examples, five of them hard.",
    "done": "You have an accuracy figure per field. Missing fields come back as null, not invented.",
@@ -1235,6 +1285,7 @@
      "The user id comes from your session, never from the model's arguments, and every query filters by it."
     ]
    ],
+   "rank": "low",
    "code": "messages = [{\"role\": \"user\", \"content\": question}]\nfor _ in range(5):                                   # hard step limit\n    m = client.messages.create(model=MODEL, max_tokens=800, tools=TOOLS, messages=messages)\n    if m.stop_reason != \"tool_use\":\n        return m.content[0].text\n    messages.append({\"role\": \"assistant\", \"content\": m.content})\n    results = []\n    for b in m.content:\n        if b.type == \"tool_use\":\n            results.append({\"type\": \"tool_result\", \"tool_use_id\": b.id,\n                            \"content\": json.dumps(run_tool(user, b.name, b.input))})\n    messages.append({\"role\": \"user\", \"content\": results})\nraise TooManySteps()",
    "drill": "Give an assistant two read-only tools on your project: search the user's notes, and count notes by month.",
    "done": "\"How many notes did I write in January?\" gives the exact number from SQL. Asking for another user's notes fails.",
@@ -1258,6 +1309,7 @@
      "Exact checks every vector: fine for thousands. An index such as HNSW is much faster for millions but can miss a few results."
     ]
    ],
+   "rank": "low",
    "code": "CREATE EXTENSION vector;\nCREATE TABLE chunks (\n  id BIGSERIAL PRIMARY KEY,\n  doc_id BIGINT NOT NULL REFERENCES docs(id) ON DELETE CASCADE,\n  content TEXT NOT NULL,\n  embedding vector(1024) NOT NULL        -- must match your embedding model\n);\nCREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);\n\nSELECT id, content, 1 - (embedding <=> $1) AS similarity\nFROM chunks\nORDER BY embedding <=> $1                -- cosine distance, small = close\nLIMIT 5;",
    "drill": "Embed 100 short texts from your own notes. Build a search and compare it with `ILIKE` on 10 questions.",
    "done": "A table showing which method found the right text for each question, including two where keyword wins.",
@@ -1283,6 +1335,7 @@
      "Too big: unrelated text hides the answer and costs tokens. Too small: the answer loses its context."
     ]
    ],
+   "rank": "low",
    "code": "def chunk(text: str, size=1500, overlap=200):\n    paras = [p.strip() for p in text.split(\"\\n\\n\") if p.strip()]\n    out, cur = [], \"\"\n    for p in paras:\n        if cur and len(cur) + len(p) > size:\n            out.append(cur)\n            cur = cur[-overlap:] + \"\\n\\n\" + p    # keep a little context\n        else:\n            cur = f\"{cur}\\n\\n{p}\".strip()\n    if cur:\n        out.append(cur)\n    return out",
    "drill": "Build the ingestion for 5 to 10 real PDFs or pages, such as public school or government notices. Run it as a background job, and let it be re-run without duplicates.",
    "done": "You read 20 random chunks yourself and they make sense on their own.",
@@ -1308,6 +1361,7 @@
      "No. The source can be real but not support the claim. Show the quoted text so users can check it, and test for support in your evals."
     ]
    ],
+   "rank": "low",
    "code": "PROMPT = \"\"\"Answer using only the sources below.\nAfter each claim, write the source id like [2].\nIf the sources do not contain the answer, reply exactly: NOT_FOUND\n\n<sources>\n{sources}\n</sources>\n\nQuestion: {question}\"\"\"\n\ndef answer(q, user):\n    hits = search(q, user, k=5)\n    if not hits or hits[0].similarity < MIN_SIM:\n        return not_found()\n    text = llm(PROMPT.format(sources=fmt(hits), question=q))\n    used = {int(n) for n in re.findall(r\"\\[(\\d+)\\]\", text)}\n    if not used or not used <= {h.id for h in hits}:\n        return not_found()                 # no source, or an invented one\n    return {\"text\": text, \"sources\": [h for h in hits if h.id in used]}",
    "drill": "Finish the question-answering endpoint and a simple page that shows the answer with clickable sources.",
    "done": "Five questions with no answer in the documents all return \"not found\".",
@@ -1334,6 +1388,7 @@
      "It can prefer longer answers or its own style. Use a clear rubric, ask for a reason, and compare it with human scores."
     ]
    ],
+   "rank": "low",
    "code": "cases = [\n  {\"q\": \"Last date for class 6 admission?\", \"doc\": 3, \"must\": [\"31 March\"]},\n  {\"q\": \"What is the principal's salary?\", \"doc\": None, \"must\": []},   # not in documents\n]\ndef run(cases):\n    hit = right = refused = 0\n    answerable = [c for c in cases if c[\"doc\"]]\n    for c in cases:\n        r = answer(c[\"q\"], USER)\n        if c[\"doc\"]:\n            hit += c[\"doc\"] in {h.doc_id for h in search(c[\"q\"], USER)}\n            right += all(m.lower() in r[\"text\"].lower() for m in c[\"must\"])\n        else:\n            refused += r[\"text\"] == \"NOT_FOUND\"\n    n = len(answerable)\n    return {\"hit@5\": hit / n, \"correct\": right / n, \"refused\": refused / (len(cases) - n)}",
    "drill": "Write 40 eval cases for your RAG project and a script that prints the scores. Improve one thing and record the change.",
    "done": "Your README has a table: change made, hit rate, correctness, refusal, cost.",
@@ -1360,6 +1415,7 @@
      "Log tokens first and find the biggest part. Usually it is too much context. Trim that, cache the fixed prefix, move easy cases to a smaller model, and check with evals."
     ]
    ],
+   "rank": "low",
    "code": "from fastapi.responses import StreamingResponse\n\n@app.post(\"/ask/stream\")\ndef ask_stream(body: Ask, user: User):\n    def gen():\n        with client.messages.stream(model=MODEL, max_tokens=600,\n                messages=[{\"role\": \"user\", \"content\": body.question}]) as s:\n            for text in s.text_stream:\n                yield f\"data: {json.dumps(text)}\\n\\n\"\n        yield \"event: done\\ndata: {}\\n\\n\"\n    return StreamingResponse(gen(), media_type=\"text/event-stream\")\n\n# monthly cost = users x questions x (in_tokens x in_price + out_tokens x out_price)",
    "drill": "Add streaming to your project, a daily token limit per user, and a page showing cost per day.",
    "done": "You know your time to first token and cost per 100 questions.",
@@ -1387,6 +1443,7 @@
      "Both mix instructions with data. SQL has a full fix, placeholders. LLMs have no such separation yet, so you limit the damage."
     ]
    ],
+   "rank": "low",
    "code": "# risky: reads emails (untrusted) + reads files (private) + sends email (exit)\ntools = [read_inbox, read_files, send_email]\n\n# safer: the model drafts, code limits, a person approves\ndef propose_email(to, body):\n    if to not in allowed_contacts(user_id):\n        return {\"error\": \"Recipient not allowed\"}\n    return create_draft(user_id, to, body)      # shown to the user to confirm",
    "drill": "Put a hidden instruction inside one of your documents and ask a normal question. Try five versions. Write down what happened and add defences.",
    "done": "Even if the model obeys the bad text, it cannot reach another user's data or take an action.",
@@ -1411,6 +1468,7 @@
      "Every step: input, tool, arguments, result, tokens, time. Without that trace you cannot debug it."
     ]
    ],
+   "rank": "low",
    "code": "0.95 ** 10   # 0.5987...\n\n# workflow: predictable, testable, cheap\ndef handle_enquiry(text):\n    e = extract(text)                    # model\n    if e.intent == \"admission\":\n        slot = next_free_slot()          # plain code\n        return draft_reply(e, slot)      # model\n    return route_to_office(e)            # plain code",
    "drill": "Turn one real task from your client work into a workflow. Write the version with no AI first, then add a model only where rules fail.",
    "done": "You can explain which steps are code, which use a model, and why.",
@@ -1439,6 +1497,7 @@
      "When the network between nodes breaks, a distributed system must choose: refuse some requests to stay consistent, or answer with possibly old data to stay available."
     ]
    ],
+   "rank": "medium",
    "code": "Example: 1M users, 10% active daily, 20 reads and 2 writes each\n\nactive  = 100,000\nreads   = 2,000,000 / day  = 23 per second, peak about 100\nwrites  =   200,000 / day  = 2.3 per second\nstorage = 200,000 x 1 KB   = 200 MB per day = 73 GB per year\n\nConclusion: one app server pair and one PostgreSQL is enough. Say so.",
    "drill": "Design your own school project for 500 schools. Speak out loud for 35 minutes with a timer, and draw as you go. Record it.",
    "done": "You asked questions first, used numbers, and named two trade-offs.",
@@ -1467,6 +1526,7 @@
      "Start with a well-organised monolith. Split when separate teams need to deploy alone, or one part needs very different scaling. Microservices add network failures and harder debugging."
     ]
    ],
+   "rank": "low",
    "code": "          CDN\n           |\nClient -> Load balancer -> App 1 \\\n                        -> App 2  -> Redis (cache, sessions)\n                        -> App 3 /        |\n                             |       PostgreSQL primary -> read replica\n                             v\n                           Queue -> Workers -> S3, email",
    "drill": "Run two copies of your API behind a proxy with Docker Compose. Find and fix everything that breaks.",
    "done": "Login still works when requests move between copies. Stopping one copy causes no visible failure.",
@@ -1493,6 +1553,7 @@
      "Spam and phishing links, and scripts creating millions. Allow only http and https, rate limit creation, check known bad domains and allow reporting."
     ]
    ],
+   "rank": "medium",
    "code": "POST /links  { \"url\": \"https://...\", \"expiresAt\": null }  -> 201 { \"code\": \"aZ3kP9q\" }\nGET  /aZ3kP9q -> 302 Location: https://...\n\nCREATE TABLE links (\n  code       TEXT PRIMARY KEY,\n  url        TEXT NOT NULL,\n  user_id    BIGINT REFERENCES users(id),\n  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),\n  expires_at TIMESTAMPTZ\n);\n\n62 ** 7 = 3,521,614,606,208",
    "drill": "Build it for real in 90 minutes with Express and PostgreSQL, no AI: create, redirect, expiry and click count.",
    "done": "Tests cover the clash retry, an expired link (410), a missing link (404) and `javascript:` links refused.",
@@ -1517,6 +1578,7 @@
      "Save the event id with a unique constraint. If the insert finds it already there, return 200 and do nothing."
     ]
    ],
+   "rank": "low",
    "code": "CREATE TABLE seat_holds (\n  show_id INT, seat TEXT, user_id INT NOT NULL,\n  status TEXT NOT NULL CHECK (status IN ('held','booked')),\n  held_until TIMESTAMPTZ,\n  PRIMARY KEY (show_id, seat)\n);\n\nINSERT INTO seat_holds VALUES ($1, $2, $3, 'held', now() + interval '10 minutes')\nON CONFLICT (show_id, seat) DO UPDATE\n  SET user_id = EXCLUDED.user_id, status = 'held', held_until = EXCLUDED.held_until\n  WHERE seat_holds.status = 'held' AND seat_holds.held_until < now()\nRETURNING user_id;          -- no row back means someone else has it",
    "drill": "Build seat booking with a fake payment webhook. Fire 50 parallel requests for one seat.",
    "done": "Exactly one booking wins. Sending the same webhook three times books once. A wrong signature gives 400.",
@@ -1543,6 +1605,7 @@
      "Don't loop in the request. Split into batches in a queue, respect the provider's limits, retry failures, and record delivery so nobody gets it twice."
     ]
    ],
+   "rank": "low",
    "code": "CREATE TABLE messages (\n  id        BIGSERIAL PRIMARY KEY,\n  room_id   BIGINT NOT NULL,\n  sender_id BIGINT NOT NULL,\n  client_id UUID NOT NULL,          -- made by the sender's device\n  body      TEXT NOT NULL,\n  sent_at   TIMESTAMPTZ NOT NULL DEFAULT now(),\n  UNIQUE (sender_id, client_id)     -- a retry does not duplicate\n);\nCREATE INDEX ON messages (room_id, id DESC);\n\nsend -> check membership -> INSERT -> publish to room -> each server -> its sockets\nreconnect -> \"give me messages in room 5 after id 981\"",
    "drill": "Build a two-room chat with WebSockets, message history and reconnect. 90 minutes.",
    "done": "Turn off the network, send from the other side, turn it on: the missed messages appear, once and in order.",
@@ -1571,6 +1634,7 @@
      "An interface only describes a shape. An abstract class can also hold shared code and state. A class can implement many interfaces but extend only one class."
     ]
    ],
+   "rank": "medium",
    "code": "interface FeePolicy { fee(minutes: number): number }\nclass Hourly implements FeePolicy {\n  constructor(private rate: number) {}\n  fee(min: number) { return Math.ceil(min / 60) * this.rate; }\n}\nclass ParkingLot {\n  private free = new Map<Size, string[]>();\n  private active = new Map<string, Ticket>();\n  constructor(slots: Slot[], private policy: FeePolicy, private now = () => Date.now()) {\n    for (const s of slots) this.free.set(s.size, [...(this.free.get(s.size) ?? []), s.id]);\n  }\n  // park(), leave()\n}",
    "drill": "Finish the parking lot in TypeScript in 60 minutes: park, leave, fee, full lot, and lost ticket. Add tests with a fake clock.",
    "done": "Adding weekend pricing means adding one class, not editing ParkingLot.",
@@ -1598,6 +1662,7 @@
      "Chain of responsibility: each handler can deal with the request or pass it on. It also wraps behaviour like a decorator."
     ]
    ],
+   "rank": "low",
    "code": "interface SmsSender { send(to: string, text: string): Promise<void> }\n\nclass ProviderA implements SmsSender {              // adapter\n  constructor(private sdk: SomeSdk) {}\n  async send(to: string, text: string) {\n    await this.sdk.messages.dispatch({ recipient: `+91${to}`, payload: text });\n  }\n}\nclass Fallback implements SmsSender {               // composition\n  constructor(private list: SmsSender[]) {}\n  async send(to: string, text: string) {\n    let last: unknown;\n    for (const s of this.list) { try { return await s.send(to, text); } catch (e) { last = e; } }\n    throw last;\n  }\n}\nconst makeSender = (env: Env): SmsSender =>         // factory\n  env.TEST ? new FakeSender() : new Fallback([new ProviderA(sdkA), new ProviderB(sdkB)]);",
    "drill": "Find three patterns already in your project. Refactor one messy if/else chain into Strategy.",
    "done": "You can explain each pattern in 30 seconds with a file from your own repository.",
@@ -1623,6 +1688,7 @@
      "Ask what problem they see, explain your reason with evidence, and accept the team's decision if it is a matter of taste."
     ]
    ],
+   "rank": "must",
    "code": "git switch -c fix/login-timeout\ngit add -p                      # choose changes piece by piece\ngit commit -m \"Fix login timeout on slow networks\"\ngit fetch && git rebase origin/main\ngit push -u origin fix/login-timeout\n\ngit log --oneline --graph --all\ngit bisect start                # find the commit that broke it\ngit reflog                      # find \"lost\" commits\ngit revert <sha>                # undo safely on main",
    "drill": "In a practice repository: make and solve a merge conflict, recover a deleted branch with reflog, find a bad commit with bisect, and squash three commits.",
    "done": "All four without searching. Your main project's last 10 commit messages are clear.",
@@ -1650,6 +1716,7 @@
      "Take two heap snapshots some time apart and compare what grew. Usual causes: caches with no limit, listeners never removed, closures holding big objects."
     ]
    ],
+   "rank": "medium",
    "code": "Slow site, in order:\n1. Metrics: all routes or one? p95 or everything? since the 14:05 deploy?\n2. Logs by route: /orders went from 80 ms to 4 s\n3. Trace: 3.8 s in the database\n4. EXPLAIN ANALYZE: Seq Scan, 2M rows, filter on status\n5. Cause: new filter with no index\n6. Now: roll back. Then: add the index without blocking writes\n   CREATE INDEX CONCURRENTLY idx_orders_status ON orders (status, created_at);\n7. Prevention: slow query alert, and test with realistic data",
    "drill": "Ask a friend to break your project in three ways: a missing index, a wrong environment variable, a leaking array. Or plant them yourself and return after a day. Find each with logs and tools only.",
    "done": "A one-page incident note for one of them.",
@@ -1678,6 +1745,7 @@
      "Be direct. Say what pulled you in, what you have shipped, and what ECE gave you: comfort with systems, signals and debugging hardware. No apology."
     ]
    ],
+   "rank": "must",
    "code": "Say it in 20 seconds:\n\nMutex vs semaphore : one owner at a time / a count of permits\nConcurrency vs parallelism : dealing with many things / doing many at once\nPrimary vs foreign key : identifies a row / points to a row elsewhere\nDELETE vs TRUNCATE vs DROP : rows / all rows fast / the whole table\nHub vs switch vs router : to all / to one device / between networks\nOverloading vs overriding : same name, different parameters / child replaces parent's method",
    "drill": "Make 40 flash cards from this lesson and your weak spots. Answer each out loud in under 30 seconds.",
    "done": "32 of 40 right on the second round. The wrong ones go into tomorrow's 10 minutes.",
@@ -1705,6 +1773,7 @@
      "\"Yes, for boilerplate and UI. I wrote the auth, transactions and tests myself. Ask me about any part.\" Say it only if it is true, so make it true."
     ]
    ],
+   "rank": "must",
    "code": "Template\n\"[User] had to [painful task], which took [time or money].\nI built [product] with [stack]. I owned [parts].\nThe hardest part was [problem]. I compared [A] and [B] and chose [B] because [reason].\nResult: [measured number].\nIf I did it again, I would [honest change].\"",
    "drill": "Write and record the 2-minute story for your main project. Then list the 15 hardest questions about it and answer each out loud.",
    "done": "A listener who does not code understands the problem. A listener who codes hears a real decision.",
@@ -1728,6 +1797,7 @@
      "Short and without blame: \"The internship ended. I learned to ship real client projects. Now I want a team where I can go deeper in backend work.\""
     ]
    ],
+   "rank": "must",
    "code": "Question: Tell me about a difficult client.\nS: A client asked for new features two days before launch.\nT: I had to protect the date without losing trust.\nA: I listed each request with its cost in days, asked which one mattered most\n   for launch, moved the rest to a second phase, and confirmed it in writing.\nR: We launched on time. (Then add your real outcome.)\nLesson: I now write the scope and change process into every quotation.",
    "drill": "Write six stories in STAR form, 120 words each. Say them out loud, record, and cut every sentence that does not matter.",
    "done": "Each story is true, under 90 seconds and has a result. No story blames another person.",
@@ -1754,6 +1824,7 @@
      "First ask the length, the amount and what training it covers. Take time to read it. You can negotiate or refuse; I am not a lawyer, so for a large amount ask one."
     ]
    ],
+   "rank": "must",
    "code": "Useful sentences\n\"Based on the role and what I've shipped, I'm looking for X to Y LPA fixed.\n I'm flexible for the right team.\"\n\n\"Thank you, I'm excited about this. Is there room to bring the fixed part\n closer to X? If so, I'm ready to accept.\"\n\n\"Could you please send the full breakup and the bond terms in writing?\n I'll reply by Thursday.\"\n\nAsk them:\n- What would I work on in the first 90 days?\n- Who reviews my code?\n- Why is this position open?",
    "drill": "Mock HR round with a friend: 20 minutes, including a low offer. Practise staying silent after you state your number.",
    "done": "You said your number clearly without apology. You asked three good questions.",
@@ -1778,6 +1849,7 @@
      "Always yes. Ask about the team's biggest current problem, how code gets to production, and what a good first six months looks like."
     ]
    ],
+   "rank": "must",
    "code": "45-minute coding round\n0-5    understand: inputs, limits, edge cases, one example\n5-10   approach: brute force, then better, with Big-O\n10-30  code: small functions, clear names, talk\n30-38  test: normal, empty, one item, duplicates\n38-45  improvements and your questions\n\nStuck? Try: a smaller example, sorting, a hash map, two pointers,\nwork backwards, or \"I'd like to think quietly for a minute.\"",
    "drill": "Full dress rehearsal: one new DSA problem (45 min), one design (35 min), your project story and three behavioural answers, back to back.",
    "done": "Score yourself 1 to 5 in each part. The two lowest are your plan for the next two weeks.",

@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Applications, Notes } from "@/components/DayFields";
+import { CodeExample, CodeLink } from "@/components/CodeLink";
 import { ByDepth, DepthSwitch } from "@/components/Depth";
 import { DsaPanel } from "@/components/DsaPanel";
 import { EnglishPanel } from "@/components/EnglishPanel";
-import { Code, InterviewQuestions, Prose, Reveal, Rich } from "@/components/Rich";
+import { InterviewQuestions } from "@/components/InterviewQuestions";
+import { Prose, Reveal, Rich } from "@/components/Rich";
 import { MemoryNotes } from "@/components/MemoryNotes";
 import { Parts } from "@/components/Parts";
 import { RecallDeck } from "@/components/RecallDeck";
 import { SqlPanel } from "@/components/SqlPanel";
 import { StationSign } from "@/components/StationSign";
 import { TaskCard } from "@/components/TaskCard";
+import { langOf } from "@/lib/code-link";
 import { cards, days, plan, summaries, type BuildDay, type Day, type ReviewDay, type StudyDay } from "@/lib/plan";
 
 type Props = { params: Promise<{ n: string }> };
@@ -78,12 +81,13 @@ function Query({ k }: { k: number }) {
 function Study({ day }: { day: StudyDay }) {
   const lesson = plan.lessons[day.k];
   const full = plan.deep.lesson[day.k]?.full;
-  const summary = <><Prose lines={lesson.body} /><Code>{lesson.code}</Code></>;
+  const summary = <><Prose lines={lesson.body} /><CodeExample title={lesson.t}>{lesson.code}</CodeExample></>;
+  const lang = langOf(lesson.code) ?? langOf(lesson.ans);
   const [learn, build, dsa, sql, apply] = mainTasks(day);
   return (
     <>
       <Avoid text={lesson.avoid} />
-      <TaskCard day={day.n} task={learn}>
+      <TaskCard day={day.n} task={learn} rank={lesson.rank}>
         <h3>1. Guess first (3 min)</h3>
         <p>Answer out loud before you read. Being wrong is fine.</p>
         <ul>{lesson.q.map(([q]) => <li key={q}><Rich text={q} /></li>)}</ul>
@@ -98,13 +102,14 @@ function Study({ day }: { day: StudyDay }) {
         <p>Close every part above. Write the main ideas and one small code example. Then open the lesson and add what you missed.</p>
         <MemoryNotes k={day.k} />
         <h3>4. Check the two questions</h3>
-        <InterviewQuestions items={lesson.q} />
+        <InterviewQuestions items={lesson.q} lang={lang} />
         <p className="muted">When you tick this lesson, its questions join your Recall deck tomorrow.</p>
       </TaskCard>
       <TaskCard day={day.n} task={build}>
         <p><Rich text={lesson.drill} /></p>
         <p><b>You are done when:</b> <Rich text={lesson.done} /></p>
-        <Reveal title="Show one good answer"><Code>{lesson.ans}</Code></Reveal>
+        <CodeLink lang={langOf(lesson.ans) ?? lang} title={lesson.drill} />
+        <Reveal title="Show one good answer"><CodeExample title={`One good answer: ${lesson.t}`}>{lesson.ans}</CodeExample></Reveal>
       </TaskCard>
       <TaskCard day={day.n} task={dsa}><Problem k={day.k} /></TaskCard>
       <TaskCard day={day.n} task={sql}>
@@ -166,7 +171,7 @@ function Review({ day }: { day: ReviewDay }) {
       </TaskCard>
       <TaskCard day={day.n} task={speak}>
         <p>Answer each in under 60 seconds and record it. Then compare.</p>
-        {day.lessons.map(k => <InterviewQuestions key={k} items={plan.lessons[k].q} />)}
+        {day.lessons.map(k => <InterviewQuestions key={k} items={plan.lessons[k].q} lang={langOf(plan.lessons[k].code)} />)}
       </TaskCard>
       <TaskCard day={day.n} task={review}>
         <p><b>Gate question:</b> <Rich text={day.gate} /></p>

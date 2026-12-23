@@ -1,7 +1,9 @@
 import raw from "@/data/plan.json";
 
+/** How likely a lesson is to come up in interviews for 0 to 1 year roles. Set by the RANK line in content/lessons-*.txt. */
+export type Rank = "must" | "medium" | "low";
 export type Lesson = {
-  t: string; body: string[]; q: string[][]; code: string;
+  t: string; rank: Rank; body: string[]; q: string[][]; code: string;
   drill: string; done: string; ans: string; avoid: string;
 };
 export type Dsa = {
@@ -117,9 +119,10 @@ export const cards: Card[] = days.flatMap(day => {
 });
 
 /** The small part of each day that the header and route need in the browser. */
-export type DaySummary = { n: number; week: number; title: string; note: string; tasks: TaskKey[] };
+export type DaySummary = { n: number; week: number; title: string; note: string; rank?: Rank; tasks: TaskKey[] };
 export const summaries: DaySummary[] = days.map(d => ({
   n: d.n, week: d.week, title: d.title,
   note: d.kind === "study" ? plan.dsa[d.k].t : "",
+  rank: d.kind === "study" ? plan.lessons[d.k].rank : undefined,
   tasks: d.tasks.map(t => t.key),
 }));

@@ -18,6 +18,7 @@ for(const f of['lessons-1.txt','lessons-2.txt','lessons-3.txt']){let cur=null,co
   let m;
   if(m=line.match(/^# (.*)/)){cur={t:m[1],body:[],q:[]};out.push(cur);mode='body';continue}
   if(!line)continue;
+  if(m=line.match(/^RANK: (.*)/)){cur.rank=m[1];continue}
   if(m=line.match(/^Q: (.*)/)){cur.q.push([m[1]]);continue}
   if(m=line.match(/^A: (.*)/)){cur.q.at(-1).push(m[1]);continue}
   if(m=line.match(/^DRILL: (.*)/)){cur.drill=m[1];continue}
@@ -26,6 +27,7 @@ for(const f of['lessons-1.txt','lessons-2.txt','lessons-3.txt']){let cur=null,co
   if(m=line.match(/^AVOID: (.*)/)){cur.avoid=m[1];continue}
   cur.body.push(line)}
  if(code!==null)throw f+' open code'}
+for(const l of out)if(!['must','medium','low'].includes(l.rank))throw `${l.t}: RANK must be must, medium or low`;
 return out}
 
 // ---- DSA ----

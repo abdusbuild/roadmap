@@ -22,9 +22,6 @@ export const Reveal = ({ title, children }: { title: string; children: React.Rea
   <details><summary>{title}</summary><div>{children}</div></details>
 );
 
-export const InterviewQuestions = ({ items }: { items: string[][] }) =>
-  items.map(([q, a]) => <Reveal key={q} title={q.replaceAll("`", "")}><p><Rich text={a} /></p></Reveal>);
-
 export function DataTable({ columns, rows }: { columns: string[]; rows: (string | number | null)[][] }) {
   return (
     <div className="scroll"><table>

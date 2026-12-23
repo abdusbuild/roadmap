@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
-import { Code, Reveal, Rich } from "./Rich";
+import type { Lang } from "@/lib/code-link";
+import { CodeExample, CodeLink } from "./CodeLink";
+import { Reveal, Rich } from "./Rich";
 
 export type BankItem = {
   id: string; kind: "dsa" | "sql" | "talk"; day: number; title: string; topic: string;
-  question?: string; answer: string; code?: string; cost?: string;
+  question?: string; answer: string; code?: string; cost?: string; lang?: Lang;
 };
 const KINDS = { dsa: "DSA", sql: "SQL", talk: "Interview" };
 
@@ -31,8 +33,8 @@ export function QuestionBank({ items }: { items: BankItem[] }) {
         <Reveal key={i.id} title={i.title.replaceAll("`", "")}>
           <p className="muted">{KINDS[i.kind]}. <Link href={`/day/${i.day}`} prefetch={false}>Day {i.day}</Link></p>
           {i.question
-            ? <><p><Rich text={i.question} /></p><Reveal title="Answer"><Answer item={i} /></Reveal></>
-            : <Answer item={i} />}
+            ? <><p><Rich text={i.question} /></p><CodeLink lang={i.lang} title={i.question} /><Reveal title="Answer"><Answer item={i} /></Reveal></>
+            : <><Answer item={i} /><CodeLink lang={i.lang} title={i.title} /></>}
         </Reveal>
       ))}
       {!shown.length && <p>Nothing matches. Try a shorter word.</p>}
@@ -43,7 +45,7 @@ export function QuestionBank({ items }: { items: BankItem[] }) {
 const Answer = ({ item }: { item: BankItem }) => (
   <>
     <p><Rich text={item.answer} /></p>
-    {item.code && <Code>{item.code}</Code>}
+    {item.code && <CodeExample lang={item.lang} title={item.title}>{item.code}</CodeExample>}
     {item.cost && <p><b>Cost:</b> {item.cost}</p>}
   </>
 );

@@ -50,12 +50,13 @@ function rowsAsText(table: Table, sorted: boolean) {
   return (sorted ? rows.sort() : rows).join();
 }
 
-export async function runSql(query: string, question: Sql, schema: string): Promise<SqlResult> {
+/** Runs each script on its own fresh copy of the practice tables. Gives the last result of each. */
+async function runScripts(scripts: string[], schema: string): Promise<Failure | { tables: Table[] }> {
   let source: string;
   try { source = await loadEngine(); }
   catch { return { error: "The SQL engine did not load. Try again." }; }
 
-  const result = await runInWorker<{ mine: Table; answer: Table }>(`
+  return runInWorker<{ tables: Table[] }>(`
     var module = { exports: {} }, exports = module.exports;
     ${source}
     ;(async () => {
@@ -68,12 +69,21 @@ export async function runSql(query: string, question: Sql, schema: string): Prom
           db.close();
           return out.at(-1) || { columns: [], values: [] };
         };
-        postMessage({ mine: run(${JSON.stringify(query)}), answer: run(${JSON.stringify(question.c)}) });
+        postMessage({ tables: ${JSON.stringify(scripts)}.map(run) });
       } catch (e) { postMessage({ error: e.message }); }
     })()`, 12_000);
+}
+
+export async function runQuery(query: string, schema: string): Promise<Failure | Table> {
+  const result = await runScripts([query], schema);
+  return "error" in result ? result : result.tables[0];
+}
+
+export async function runSql(query: string, question: Sql, schema: string): Promise<SqlResult> {
+  const result = await runScripts([query, question.c], schema);
   if ("error" in result) return result;
 
-  const { mine, answer } = result;
+  const [mine, answer] = result.tables;
   const orderMatters = /ORDER BY[^()]*;?$/.test(question.c);
   const correct = rowsAsText(mine, !orderMatters) === rowsAsText(answer, !orderMatters);
   const onlyOrderWrong = !correct && rowsAsText(mine, true) === rowsAsText(answer, true);
@@ -81,4 +91,56 @@ export async function runSql(query: string, question: Sql, schema: string): Prom
     : onlyOrderWrong ? "Right rows, wrong order. Check your ORDER BY."
     : `Not yet. You have ${mine.values.length} rows, the answer has ${answer.values.length}. Check the columns and their order too.`;
   return { table: mine, correct, message };
+}
+
+/** Runs inside the worker. Sends console output as it happens, then says when no work or timers are left. */
+const JS_HOST = `
+const show = (x, top, seen = []) => {
+  if (typeof x === "string") return top ? x : JSON.stringify(x);
+  if (typeof x === "bigint") return x + "n";
+  if (typeof x === "function") return "[Function " + (x.name || "anonymous") + "]";
+  if (typeof x !== "object" || x === null) return Object.is(x, -0) ? "-0" : String(x);
+  if (x instanceof Error) return x.name + ": " + x.message;
+  if (x instanceof Date || x instanceof RegExp) return String(x instanceof Date && !isNaN(x) ? x.toISOString() : x);
+  if (x instanceof Promise) return "Promise";
+  if (seen.includes(x)) return "[Circular]";
+  const next = [...seen, x], in_ = v => show(v, false, next);
+  if (Array.isArray(x)) return "[" + Array.from(x, in_).join(", ") + "]";
+  if (x instanceof Map) return "Map {" + [...x].map(([k, v]) => in_(k) + " => " + in_(v)).join(", ") + "}";
+  if (x instanceof Set) return "Set {" + [...x].map(in_).join(", ") + "}";
+  const name = x.constructor && x.constructor !== Object ? x.constructor.name + " " : "";
+  const body = Object.entries(x).map(([k, v]) => k + ": " + in_(v)).join(", ");
+  return name + (body ? "{ " + body + " }" : "{}");
+};
+let count = 0, mainDone = false;
+const send = (...a) => {
+  if (++count <= 500) postMessage({ line: a.map(x => show(x, true)).join(" ") });
+  else if (count === 501) postMessage({ line: "Only the first 500 lines are shown." });
+};
+for (const k of ["log", "info", "warn", "error", "debug"]) console[k] = send;
+const live = new Set(), later = setTimeout.bind(self);
+const fail = e => postMessage({ end: e instanceof Error ? e.name + ": " + e.message : "Error: " + show(e, true) });
+const check = () => later(() => { if (mainDone && !live.size) postMessage({ end: "" }); }, 30);
+const { setTimeout: st, clearTimeout: ct, setInterval: si, clearInterval: ci } = self;
+self.setTimeout = (fn, ms, ...a) => { const t = st(() => { live.delete(t); check(); fn(...a); }, ms); live.add(t); return t; };
+self.setInterval = (fn, ms, ...a) => { const t = si(fn, ms, ...a); live.add(t); return t; };
+self.clearTimeout = self.clearInterval = t => { ct(t); ci(t); live.delete(t); check(); };
+self.onunhandledrejection = e => { e.preventDefault(); fail(e.reason); };
+`;
+
+/** Runs JavaScript and reports each printed line. Returns a function that stops it. */
+export function runJs(code: string, on: { line: (text: string) => void; end: (error: string) => void }) {
+  const source = `${JS_HOST}
+    try {
+      const main = new (async () => {}).constructor(${JSON.stringify(code)});
+      main().then(() => { mainDone = true; check(); }, fail);
+    } catch (e) { fail(e); }`;
+  const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+  const worker = new Worker(url);
+  const stop = () => { clearTimeout(timer); worker.terminate(); URL.revokeObjectURL(url); };
+  const finish = (error: string) => { stop(); on.end(error); };
+  const timer = setTimeout(() => finish("Stopped after 10 seconds. Look for a loop, timer or promise that never ends."), 10_000);
+  worker.onmessage = e => ("line" in e.data ? on.line(e.data.line) : finish(e.data.end));
+  worker.onerror = e => { e.preventDefault(); finish(e.message || "Your code has an error."); };
+  return stop;
 }

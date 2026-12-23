@@ -20,11 +20,14 @@ Open http://localhost:3000. For the faster production version: `npm run build`, 
 - `lib/progress.ts`: progress store on `useSyncExternalStore`, saved in localStorage.
 - `lib/recall.ts`: the spaced Recall deck. Questions return after 1, 3, 10, 30 and 60 days.
 - `lib/runners.ts`: runs your code and SQL in a Web Worker with a time limit.
+- `app/code`: the editor behind every "Open code editor" button. Runs JavaScript and SQL. `lib/code-link.ts` picks the language.
 - `components/ThemeSwitch.tsx`: Light and Dark. Follows the device until you choose. Colours are at the top of `app/globals.css`.
 - `content/english.txt`: 100 English speaking sessions, one per day.
 - `content/deep/`: full lessons, one file per day. The Short / In depth switch on each day chooses between these and the short notes.
 - `content/`: lessons, DSA, SQL and projects as plain text. After an edit, run `npm run content`.
   It checks every DSA answer and rebuilds `data/plan.json`.
+
+Each lesson has a `RANK:` line under its title: `must`, `medium` or `low`. It sets the colour on Route and on the day page.
 
 ## Saving
 

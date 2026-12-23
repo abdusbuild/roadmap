@@ -4,6 +4,7 @@ import type { Dsa } from "@/lib/plan";
 import { actions } from "@/lib/progress";
 import { runTests, type TestResult } from "@/lib/runners";
 import { ByDepth } from "./Depth";
+import { CodeExample } from "./CodeLink";
 import { Editor, useCode } from "./Editor";
 import { Code, Reveal, Rich } from "./Rich";
 
@@ -42,7 +43,7 @@ export function DsaPanel({ k, problem: d, help, teach, answer }: Props) {
       <div className="output" role="status"><Outcome run={run} /></div>
       <Reveal title="Show the answer">
         <ByDepth short={<p><Rich text={d.e} /></p>} full={answer && <>{answer}<h3>Final code</h3></>} />
-        <Code>{d.c}</Code>
+        <CodeExample lang="js" title={d.t}>{d.c}</CodeExample>
         <p><b>Cost:</b> {d.o}</p>
       </Reveal>
     </>

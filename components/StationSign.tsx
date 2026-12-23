@@ -3,6 +3,7 @@ import Link from "next/link";
 import { clampDay, dateOf, longDate } from "@/lib/dates";
 import type { DaySummary } from "@/lib/plan";
 import { fraction, useProgress, useTodayNumber } from "@/lib/progress";
+import { RankBadge } from "./RankBadge";
 
 const NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -15,6 +16,7 @@ export const fill = (part: number) => ({ "--fill": `${part * 360}deg` }) as Reac
 export function StationSign({ day, days }: { day: number; days: DaySummary[] }) {
   const progress = useProgress();
   const today = useTodayNumber();
+  const { title, rank } = days[day - 1];
   const date = dateOf(day, progress.shift);
   const monday = day - ((date.getDay() + 6) % 7);
   const now = today === null ? null : clampDay(today);
@@ -29,7 +31,7 @@ export function StationSign({ day, days }: { day: number; days: DaySummary[] }) 
           <Step to={day < days.length ? day + 1 : null}>Next</Step>
         </nav>
         <h1>Day {day}</h1>
-        <p className="subtitle">{longDate(date)}. {days[day - 1].title}</p>
+        <p className="subtitle">{longDate(date)}. {title}{rank && <>{" "}<RankBadge rank={rank} /></>}</p>
         <div className="line">
           {NAMES.map((name, i) => {
             const d = days[monday + i - 1];

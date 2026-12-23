@@ -1,4 +1,5 @@
 # Testing: what and why
+RANK: medium
 A test runs your code and checks the result automatically, so you can change things without fear.
 - Unit test: one function, no database, milliseconds.
 - Integration test: several parts together, such as a route with a real test database.
@@ -38,6 +39,7 @@ it.each(["", " ", "x".repeat(201)])("rejects title %j", (title) => {
 AVOID: Do not let AI write all your tests. It usually tests what the code does, including the bugs.
 
 # API integration tests
+RANK: medium
 An integration test sends a real HTTP request to your app and checks the response and the database. For a backend, these give the most confidence for the effort.
 Export the Express `app` without calling `listen`, so tests can use it directly. Use a separate test database and clean it before each test, so tests never depend on each other.
 ~~~
@@ -76,6 +78,7 @@ it("hides other users' notes", async () => {
 AVOID: Do not run tests against your development database. One TRUNCATE and your data is gone.
 
 # Docker basics
+RANK: medium
 Docker packs your app with everything it needs, so it runs the same on your laptop and on a server. An image is the packed template. A container is a running copy of it.
 Containers share the host's kernel, so they are lighter than virtual machines.
 Every Dockerfile line creates a cached layer. Copy `package.json` and install before copying the code, so a code change does not reinstall everything.
@@ -120,6 +123,7 @@ docker exec -it <id> sh
 AVOID: Do not copy `.env` into the image. Anyone who gets the image can read your secrets.
 
 # Docker Compose and networking
+RANK: low
 Compose starts several containers together from one file: your API, PostgreSQL and Redis. A new teammate runs one command instead of following a page of setup steps.
 Compose creates a private network. Containers reach each other by service name, so the database host is `db`, not `localhost`. Inside a container, `localhost` means that container itself.
 A volume keeps data outside the container. Without one, deleting the container deletes the database.
@@ -163,6 +167,7 @@ ANS:
 AVOID: Do not run `docker compose down -v` without thinking. The `-v` deletes your database volume.
 
 # CI/CD with GitHub Actions
+RANK: low
 CI (continuous integration) runs your checks on every push: type check, lint, tests, build. CD (continuous delivery or deployment) ships the code when those checks pass.
 A workflow is a YAML file in `.github/workflows`. An event triggers jobs, and each job has steps on a fresh machine.
 ~~~
@@ -215,6 +220,7 @@ ANS:
 AVOID: Do not copy a 200-line workflow. If you cannot explain a line, delete it.
 
 # What happens when you open a URL
+RANK: must
 This is the most common networking question. Tell it in order.
 - DNS: the browser asks for the IP address of the name, checking caches first.
 - TCP: it opens a connection with a three-step handshake (SYN, SYN-ACK, ACK).
@@ -247,6 +253,7 @@ awk '$9 == 500 {print $7}' access.log | sort | uniq -c | sort -rn | head
 AVOID: Do not use `kill -9` first. Plain `kill` lets the program finish its work and close connections.
 
 # AWS basics: EC2, IAM and security groups
+RANK: low
 You need only a small part of AWS for a first job.
 - EC2: a virtual server. S3: file storage. RDS: a managed database. IAM: who can do what. VPC: your private network. CloudWatch: logs and alarms.
 - A region is a location, such as Mumbai (`ap-south-1`). An availability zone is a separate data centre inside it.
@@ -279,6 +286,7 @@ curl http://<ip>/health
 AVOID: Do not leave AWS keys in code or Git. Bots scan public repositories within minutes and you pay the bill. Check the current free tier terms before creating anything.
 
 # S3, RDS and uploads
+RANK: low
 S3 stores files (objects) in buckets. Never keep user uploads on the server's own disk: the server can be replaced and you may have several.
 The best way to upload is a presigned URL. Your API creates a short-lived link, and the browser sends the file directly to S3. Your server never carries the bytes.
 RDS runs PostgreSQL for you with backups, updates and failover. It costs more than running it yourself, but a lost database costs more still.
@@ -315,6 +323,7 @@ await api.patch("/me", { avatarKey: key });
 AVOID: Do not trust the file name or type the browser sends. Create your own key, and limit the size.
 
 # Reverse proxy and HTTPS
+RANK: low
 A reverse proxy such as Nginx or Caddy stands in front of your app. It handles HTTPS, serves static files, compresses responses and spreads traffic over several app servers.
 Your Node process then listens only on a private port. Certificates are free from Let's Encrypt, and Caddy renews them for you.
 ~~~
@@ -352,6 +361,7 @@ app.set("trust proxy", 1);
 AVOID: Do not spend three days on Nginx options. A working config you understand is enough.
 
 # Logs, monitoring and configuration
+RANK: low
 When production breaks at night, logs are your eyes. Write them as JSON with a level, a request id and useful fields, so they can be searched.
 - Logs tell you what happened. Metrics tell you how much and how fast. Traces show where the time went.
 - Watch four things: traffic, errors, latency, and how full the system is.
@@ -395,6 +405,7 @@ res.on("finish", () => req.log.info({
 AVOID: Do not leave `console.log("here 1")` in a project you show to interviewers.
 
 # Redis and caching
+RANK: medium
 A cache keeps a copy of slow data in fast memory. Redis is an in-memory store used for caching, sessions, rate limits, queues and leaderboards.
 Cache-aside is the pattern to know: look in the cache; if missing, read the database and save it with an expiry time (TTL).
 The hard part is stale data. After a write, delete the key. Also keep a TTL, so a mistake heals itself.
@@ -434,6 +445,7 @@ async function cached(key, ttl, load) {
 AVOID: Do not add Redis to look advanced. An interviewer will ask what was slow. Have a number.
 
 # Rate limiting
+RANK: low
 A rate limit stops one client from using too much: password guessing, scraping, or a broken loop.
 - Fixed window: count per minute. Simple, but allows a double burst at the edge.
 - Sliding window: smoother and more accurate.
@@ -476,6 +488,7 @@ app.post("/login", limit("login", 5, 60, r => `${r.ip}:${r.body.email}`), login)
 AVOID: Do not write "read count, then add one" as two steps. Parallel requests slip between them. `INCR` is atomic.
 
 # Queues and background jobs
+RANK: low
 If work is slow or can fail (emails, PDFs, video, webhooks), do not make the user wait. Put a job in a queue and answer at once with 202. A separate worker does it later.
 Queues also absorb spikes and retry failures. Most queues deliver at least once, so a job can run twice. Make jobs idempotent: running twice has the same effect as once.
 ~~~
@@ -517,6 +530,7 @@ catch (e) {
 AVOID: Do not use `setTimeout` as a queue. A restart forgets everything.
 
 # Pagination and the N+1 problem
+RANK: medium
 Never return a whole table. Page it.
 - Offset (`LIMIT 20 OFFSET 4000`): simple and lets users jump to a page. Slow for deep pages, because the database still walks past the skipped rows. New rows can also cause repeats.
 - Cursor: "give me 20 after this one". Fast at any depth and stable. Best for feeds and infinite scroll.
@@ -556,6 +570,7 @@ res.json({ items, next: more ? enc(items.at(-1)) : null });
 AVOID: Do not accept any `limit` from the client. Cap it, for example at 100.
 
 # Web security
+RANK: medium
 Know five attacks: what it is, and how to stop it.
 - SQL injection: input becomes SQL. Stop it with placeholders.
 - XSS: an attacker's script runs in your page. React escapes text by default; danger comes from `dangerouslySetInnerHTML`. Add a Content-Security-Policy.
@@ -589,6 +604,7 @@ head -c 5000000 /dev/zero | curl --data-binary @- ... # 413
 AVOID: Attack only your own local project. Testing a client's or company's site without written permission is illegal.
 
 # React: rendering and state
+RANK: must
 A component is a function that returns UI for its current props and state. When state changes, React calls it again, compares the new result with the old one, and updates only the DOM that changed.
 State is a snapshot. Calling `setCount(count + 1)` three times adds one, because all three read the same `count`. Use the updater form.
 - Never change state directly. Create a new object or array.
@@ -631,6 +647,7 @@ const toggle = (id: string) =>
 AVOID: Do not start styling before the logic works. Many people fail machine coding with a pretty, broken app.
 
 # React: effects and data fetching
+RANK: must
 `useEffect` syncs your component with something outside React: a network call, a timer, a subscription. It runs after the screen updates.
 The dependency array lists every value from the component that the effect uses. The returned function cleans up before the next run and on unmount.
 Most effects beginners write are not needed. Do not use one to calculate a value or to react to a click; do that in render or in the event handler.
@@ -673,6 +690,7 @@ const onKeyDown = (e: React.KeyboardEvent) => {
 AVOID: Do not silence the dependency warning with a comment. The warning is usually right and you have a bug.
 
 # React: performance and custom hooks
+RANK: must
 Measure first with the React Profiler. Then fix the real cause.
 - Move state down, so fewer components re-render.
 - `React.memo` skips a re-render when props are equal by reference.
@@ -713,6 +731,7 @@ function useLocalStorage<T>(key: string, initial: T) {
 AVOID: Do not reach for Redux in a 60-minute round. Local state and lifting it up is what they want to see.
 
 # Next.js: how pages are rendered
+RANK: medium
 - SSG: HTML made at build time. Fastest. Blogs, marketing pages.
 - ISR: static, but rebuilt after a time or on demand. Product pages.
 - SSR: HTML made for each request. Personal or always-fresh pages.
@@ -750,6 +769,7 @@ export async function generateStaticParams() {   // build these pages ahead
 AVOID: Do not put `"use client"` at the top of every file. You then lose the main reason to use the App Router.
 
 # Next.js: data, actions and caching
+RANK: medium
 Read data directly in Server Components. For changes, use a Server Action from a form, or a Route Handler when another client (mobile, webhook) also needs an API.
 A Server Action is a public endpoint, even if you never show the button. Check login and validate input inside it every time.
 After a change, tell Next.js which cached page is now old using `revalidatePath` or `revalidateTag`. Caching defaults have changed between versions, so state your version in an interview and set caching explicitly.
@@ -793,6 +813,7 @@ export async function deleteNote(id: number) {
 AVOID: Do not pass whole database rows to client components. Everything you pass is visible in the browser, including fields you do not show.
 
 # Python for JavaScript developers
+RANK: low
 You already know how to program. Learn the differences.
 - Indentation makes blocks. `None`, `True`, `False`. `and`, `or`, `not`.
 - `==` compares values, `is` compares identity. Use `is None`.
@@ -846,6 +867,7 @@ def is_valid(s):
 AVOID: Do not switch your DSA interviews to Python now. Stay in JavaScript, where you are fluent.
 
 # Python: comprehensions, files and errors
+RANK: low
 A comprehension builds a list, dict or set in one readable line. If it needs two conditions and a nested loop, write a normal loop.
 A generator gives one item at a time using `yield`, so it can handle huge files with little memory.
 `with` closes files and connections for you, even when an error happens. Catch specific exceptions, not everything.
@@ -893,6 +915,7 @@ print(dict(months), products.most_common(5), f"{len(bad)} bad rows", sep="\n")
 AVOID: Do not write `except: pass`. It hides everything, even your own typos.
 
 # Python: functions, classes and type hints
+RANK: low
 Type hints document the code and let tools check it. Python does not enforce them when running, but Pydantic does use them to validate data.
 `*args` collects extra positional arguments, `**kwargs` collects named ones. A decorator wraps a function to add behaviour, like Express middleware.
 The GIL lets one thread run Python code at a time in the standard build. So use `asyncio` or threads for waiting (network), and multiple processes for heavy CPU work.
@@ -944,6 +967,7 @@ def retry(times=3, delay=0.5):
 AVOID: Do not learn Django, Flask, pandas and FastAPI together. FastAPI only.
 
 # FastAPI and Pydantic
+RANK: low
 FastAPI builds APIs from type hints. Pydantic models validate input and shape output, like Zod. You get interactive docs at `/docs` for free.
 `async def` routes run on the event loop, so never call slow blocking code inside them. Plain `def` routes run in a thread pool, which is safe for blocking libraries.
 ~~~
@@ -995,6 +1019,7 @@ def test_empty_title():
 AVOID: Do not learn FastAPI from zero as if it were new. Map each idea to Express: route, middleware, validation, error.
 
 # FastAPI with PostgreSQL
+RANK: low
 Dependency injection means a route asks for what it needs and FastAPI provides it: a database connection, the current user. Tests can replace a dependency with a fake.
 A dependency with `yield` runs code before and after the request, which is perfect for opening and closing a connection. `lifespan` runs code at app start and stop.
 ~~~

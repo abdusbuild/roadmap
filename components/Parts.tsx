@@ -1,4 +1,5 @@
 import type { Block, Part } from "@/lib/plan";
+import { CodeExample } from "./CodeLink";
 import { Code, Rich } from "./Rich";
 
 /** A full lesson: parts that open one at a time, so a phone screen never shows a wall of text. */
@@ -25,7 +26,7 @@ function OneBlock({ block }: { block: Block }) {
   );
   return (
     <>
-      <Code>{block.code}</Code>
+      <CodeExample>{block.code}</CodeExample>
       {block.out !== undefined && <><p className="label">Output</p><div className="result"><Code>{block.out}</Code></div></>}
     </>
   );
