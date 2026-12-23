@@ -5815,6 +5815,3122 @@
       ]
      }
     ]
+   },
+   "3": {
+    "teach": [
+     {
+      "t": "Keeping a range of values",
+      "b": [
+       {
+        "p": "You can write a range with two tests: `price >= 600 AND price <= 1000`. BETWEEN is the short form. It includes both ends."
+       },
+       {
+        "code": "SELECT name, price\nFROM products\nWHERE price BETWEEN 600 AND 1000\nORDER BY price;",
+        "out": "name           price\n-------------  -----\nNode Handbook  600\nMouse          700\nDesk Lamp      950"
+       },
+       {
+        "p": "Node Handbook costs exactly 600 and it is included."
+       }
+      ]
+     },
+     {
+      "t": "Ranges of dates",
+      "b": [
+       {
+        "p": "Dates are written as text in the form 'YYYY-MM-DD'. For a whole month, use \"from the first day, up to but not including the first day of the next month\"."
+       },
+       {
+        "code": "SELECT id, order_date\nFROM orders\nWHERE order_date >= '2026-02-01' AND order_date < '2026-03-01';",
+        "out": "id  order_date\n--  ----------\n4   2026-02-10\n5   2026-02-11\n6   2026-02-20\n7   2026-02-25"
+       },
+       {
+        "p": "You don't need to know if the month has 28, 30 or 31 days."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Writing the big number first. `BETWEEN 1000 AND 600` finds nothing.",
+         "Using BETWEEN with a timestamp. `BETWEEN '2026-02-01' AND '2026-02-28'` stops at midnight, so it loses almost all of the 28th."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Install PostgreSQL and use psql",
+      "b": [
+       {
+        "p": "Install PostgreSQL from the official site and remember the password you set for the user `postgres`. psql is the command line tool that comes with it."
+       },
+       {
+        "code": "psql -U postgres\nCREATE DATABASE practice;\n\\c practice",
+        "pg": true
+       },
+       {
+        "p": "`\\c` connects you to a database. Now paste the full script from the Guide page to get the practice tables."
+       }
+      ]
+     },
+     {
+      "t": "Commands you will use every day",
+      "b": [
+       {
+        "ul": [
+         "`\\l` lists databases. `\\dt` lists tables.",
+         "`\\d customers` shows the columns, types and keys of a table.",
+         "`\\x` shows wide rows vertically. `\\q` leaves.",
+         "SQL commands end with `;`. If psql seems to do nothing, you probably forgot it."
+        ]
+       },
+       {
+        "link": "https://www.postgresql.org/download/",
+        "text": "PostgreSQL downloads"
+       }
+      ]
+     }
+    ]
+   },
+   "4": {
+    "teach": [
+     {
+      "t": "Removing repeated rows",
+      "b": [
+       {
+        "p": "Many products share a category. DISTINCT keeps one copy of each different result row."
+       },
+       {
+        "code": "SELECT DISTINCT category\nFROM products\nORDER BY category;",
+        "out": "category\n-----------\nBooks\nElectronics\nHome"
+       }
+      ]
+     },
+     {
+      "t": "DISTINCT looks at the whole row",
+      "b": [
+       {
+        "p": "With two columns, a row is a repeat only if both columns are the same."
+       },
+       {
+        "code": "SELECT DISTINCT customer_id, status\nFROM orders\nWHERE customer_id IN (1, 2)\nORDER BY customer_id, status;",
+        "out": "customer_id  status\n-----------  ---------\n1            paid\n1            pending\n2            cancelled\n2            paid"
+       },
+       {
+        "p": "Customer 1 appears twice, because the two rows have different statuses."
+       },
+       {
+        "p": "You can also count different values: `COUNT(DISTINCT customer_id)`."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Adding DISTINCT to hide repeats that came from a wrong join. Find the join problem instead.",
+         "Writing `DISTINCT(city), name` and expecting it to apply only to city. It always applies to the full row."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Creating a table",
+      "b": [
+       {
+        "p": "CREATE TABLE gives the table a name, and each column a name and a type."
+       },
+       {
+        "code": "CREATE TABLE notes (\n  id         INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  title      TEXT NOT NULL,\n  is_done    BOOLEAN NOT NULL DEFAULT false,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);",
+        "pg": true
+       },
+       {
+        "p": "IDENTITY means PostgreSQL makes the next id for you. You will also see `SERIAL`, the older way."
+       }
+      ]
+     },
+     {
+      "t": "Types you really need",
+      "b": [
+       {
+        "ul": [
+         "`INT` for normal whole numbers, `BIGINT` for very large ones.",
+         "`NUMERIC(10,2)` for exact decimals such as money. You can also store paise in an INT. Never use FLOAT for money.",
+         "`TEXT` for text of any length. `VARCHAR(80)` adds a limit.",
+         "`BOOLEAN`, `DATE`, and `TIMESTAMPTZ` for an exact moment in time.",
+         "`UUID` for ids that nobody can guess. `JSONB` for flexible data."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "5": {
+    "teach": [
+     {
+      "t": "Searching for part of a text",
+      "b": [
+       {
+        "p": "`=` needs the full text to match. LIKE matches a pattern. `%` means any text, even none. `_` means exactly one character."
+       },
+       {
+        "code": "SELECT name\nFROM products\nWHERE name LIKE '%book%';",
+        "out": "name\n-------------\nSQL Notebook\nNode Handbook"
+       },
+       {
+        "ul": [
+         "`'Desk%'` starts with Desk. `'%book'` ends with book. `'%book%'` has book anywhere."
+        ]
+       },
+       {
+        "p": "This runner is SQLite, where LIKE ignores capital letters for English text, so `'%BOOK%'` finds the same rows. In PostgreSQL capital letters matter, and `'%BOOK%'` finds nothing."
+       }
+      ]
+     },
+     {
+      "t": "Ignoring capital letters",
+      "b": [
+       {
+        "p": "Change both sides to small letters, and the query works the same in every database."
+       },
+       {
+        "code": "SELECT name\nFROM products\nWHERE LOWER(name) LIKE '%node%';",
+        "out": "name\n-------------\nNode Handbook"
+       },
+       {
+        "p": "In PostgreSQL there is a shorter form:"
+       },
+       {
+        "code": "SELECT name FROM products WHERE name ILIKE '%node%';",
+        "pg": true
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Using `*` instead of `%`.",
+         "Using `=` with a pattern. `name = '%node%'` looks for those exact characters.",
+         "Searching a huge table with `'%word%'`. A normal index cannot help, because the start is unknown."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Constraints: rules the database keeps for you",
+      "b": [
+       {
+        "p": "Your code can have a bug. A constraint still refuses bad data."
+       },
+       {
+        "code": "CREATE TABLE members (\n  id     INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  email  TEXT NOT NULL UNIQUE,\n  age    INT CHECK (age >= 18),\n  plan   TEXT NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro'))\n);",
+        "pg": true
+       },
+       {
+        "ul": [
+         "`PRIMARY KEY`: identifies the row. It is unique and never NULL.",
+         "`NOT NULL`: a value is required.",
+         "`UNIQUE`: no two rows share the value.",
+         "`CHECK`: your own rule.",
+         "`DEFAULT`: the value used when you give none. This one is a helper, not a rule."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "A question interviewers like",
+      "b": [
+       {
+        "p": "Can `age` be NULL here? Yes. CHECK refuses a row only when the test is false. NULL makes the test unknown, so the row is accepted. Add NOT NULL if you need a value."
+       }
+      ]
+     }
+    ]
+   },
+   "6": {
+    "teach": [
+     {
+      "t": "Taking only the first rows",
+      "b": [
+       {
+        "p": "Sort first, then LIMIT keeps the first N rows."
+       },
+       {
+        "code": "SELECT name, price\nFROM products\nORDER BY price\nLIMIT 2;",
+        "out": "name           price\n-------------  -----\nSQL Notebook   250\nNode Handbook  600"
+       },
+       {
+        "p": "These are the two cheapest products."
+       }
+      ]
+     },
+     {
+      "t": "Skipping rows with OFFSET",
+      "b": [
+       {
+        "p": "OFFSET skips rows before LIMIT counts. This is page 2 when a page has 2 products."
+       },
+       {
+        "code": "SELECT name, price\nFROM products\nORDER BY price\nLIMIT 2 OFFSET 2;",
+        "out": "name       price\n---------  -----\nMouse      700\nDesk Lamp  950"
+       },
+       {
+        "p": "Large offsets are slow, because the database still walks over every skipped row."
+       }
+      ]
+     },
+     {
+      "t": "Ties",
+      "b": [
+       {
+        "p": "If two rows are equal in the sort column, either may come first. Add another column that settles it: `ORDER BY price, name`."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "LIMIT without ORDER BY. You get any rows, not the top ones.",
+         "Forgetting DESC when the question says highest or newest."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Adding rows with INSERT",
+      "b": [
+       {
+        "p": "Name the columns, then give the values in the same order. Add several rows with commas."
+       },
+       {
+        "code": "INSERT INTO products (id, name, category, price)\nVALUES (7, 'Notebook Stand', 'Home', 1200),\n       (8, 'USB Cable', 'Electronics', 300);\n\nSELECT * FROM products WHERE id >= 7;",
+        "out": "id  name            category     price\n--  --------------  -----------  -----\n7   Notebook Stand  Home         1200\n8   USB Cable       Electronics  300"
+       },
+       {
+        "p": "The runner starts with fresh tables every time, so you can't break anything here."
+       }
+      ]
+     },
+     {
+      "t": "Getting the new row back",
+      "b": [
+       {
+        "p": "In a real table PostgreSQL makes the id. RETURNING gives it to you without a second query. You will use this in almost every API."
+       },
+       {
+        "code": "INSERT INTO notes (title) VALUES ('Learn SQL')\nRETURNING id, created_at;",
+        "pg": true
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Leaving out the column names. `INSERT INTO products VALUES (...)` breaks when someone adds a column."
+       }
+      ]
+     }
+    ]
+   },
+   "7": {
+    "teach": [
+     {
+      "t": "From many rows to one number",
+      "b": [
+       {
+        "p": "An aggregate reads many rows and gives one value: COUNT, SUM, AVG, MIN, MAX."
+       },
+       {
+        "code": "SELECT COUNT(*) AS products, MIN(price) AS cheapest, MAX(price) AS costliest\nFROM products;",
+        "out": "products  cheapest  costliest\n--------  --------  ---------\n6         250       2200"
+       },
+       {
+        "p": "`AS` names the column in the result."
+       }
+      ]
+     },
+     {
+      "t": "Three ways to count",
+      "b": [
+       {
+        "code": "SELECT COUNT(*) AS people, COUNT(dept_id) AS with_dept, COUNT(DISTINCT dept_id) AS depts\nFROM employees;",
+        "out": "people  with_dept  depts\n------  ---------  -----\n10      9          3"
+       },
+       {
+        "ul": [
+         "`COUNT(*)` counts rows: 10.",
+         "`COUNT(dept_id)` counts rows where dept_id is not NULL: 9, because Imran has none.",
+         "`COUNT(DISTINCT dept_id)` counts different values: 3."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Selecting a normal column beside an aggregate: `SELECT name, COUNT(*)`. One number cannot sit next to ten names. You will need GROUP BY.",
+         "Forgetting that AVG also skips NULLs, so it divides by fewer rows."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Changing rows with UPDATE",
+      "b": [
+       {
+        "code": "UPDATE products SET price = price + 100 WHERE category = 'Books';\n\nSELECT name, price FROM products WHERE category = 'Books';",
+        "out": "name           price\n-------------  -----\nSQL Notebook   350\nNode Handbook  700"
+       }
+      ]
+     },
+     {
+      "t": "Removing rows with DELETE",
+      "b": [
+       {
+        "code": "DELETE FROM logins WHERE customer_id = 1;\n\nSELECT COUNT(*) AS left_rows FROM logins;",
+        "out": "left_rows\n---------\n6"
+       }
+      ]
+     },
+     {
+      "t": "The most expensive mistake in SQL",
+      "b": [
+       {
+        "p": "Without WHERE, UPDATE changes every row and DELETE removes every row. Build these habits:"
+       },
+       {
+        "ul": [
+         "Write the WHERE as a SELECT first and look at the rows.",
+         "Start with `BEGIN;`. Check the row count. Then `COMMIT;` or `ROLLBACK;`."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "DELETE, TRUNCATE or DROP?",
+      "b": [
+       {
+        "ul": [
+         "`DELETE` removes chosen rows.",
+         "`TRUNCATE` empties the whole table quickly.",
+         "`DROP` removes the table itself."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "8": {
+    "teach": [
+     {
+      "t": "One result row for each group",
+      "b": [
+       {
+        "p": "Yesterday COUNT gave one number for the whole table. GROUP BY makes piles first, then runs the aggregate once per pile."
+       },
+       {
+        "code": "SELECT category, COUNT(*) AS items, MAX(price) AS costliest\nFROM products\nGROUP BY category\nORDER BY category;",
+        "out": "category     items  costliest\n-----------  -----  ---------\nBooks        2      600\nElectronics  3      2200\nHome         1      950"
+       },
+       {
+        "p": "Picture six product cards sorted into three piles. The result has one row per pile."
+       }
+      ]
+     },
+     {
+      "t": "The one rule",
+      "b": [
+       {
+        "p": "Every column in SELECT must be in GROUP BY or inside an aggregate. `SELECT category, name ... GROUP BY category` fails in PostgreSQL. The Electronics pile has three names, and it can't know which to show."
+       },
+       {
+        "p": "SQLite allows it and picks one. Don't trust that, because it hides the mistake."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Expecting a group with no rows. A category with no products doesn't appear at all.",
+         "Grouping by name when two people can share a name. Group by id as well."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Changing a table later with ALTER TABLE",
+      "b": [
+       {
+        "p": "Real projects change. You don't delete the table and start again."
+       },
+       {
+        "code": "ALTER TABLE notes ADD COLUMN color TEXT;\nALTER TABLE notes RENAME COLUMN color TO label;\nALTER TABLE notes ALTER COLUMN label SET DEFAULT 'none';\nALTER TABLE notes ADD CONSTRAINT title_not_empty CHECK (title <> '');\nALTER TABLE notes DROP COLUMN label;",
+        "pg": true
+       }
+      ]
+     },
+     {
+      "t": "Migrations",
+      "b": [
+       {
+        "p": "A migration is a numbered file with such a change: `001_init.sql`, `002_add_label.sql`. Everyone runs the same files in the same order, so every database has the same shape. Never edit a migration that has already run elsewhere. Write a new one."
+       }
+      ]
+     },
+     {
+      "t": "Adding a required column to a table with data",
+      "b": [
+       {
+        "p": "`ADD COLUMN phone TEXT NOT NULL` fails when rows exist, because they would have no phone. Give a DEFAULT, or add it as nullable, fill it, then set NOT NULL."
+       }
+      ]
+     }
+    ]
+   },
+   "9": {
+    "teach": [
+     {
+      "t": "Filter first, then group",
+      "b": [
+       {
+        "p": "WHERE runs before GROUP BY. Rows it removes never reach a pile."
+       },
+       {
+        "code": "SELECT customer_id, COUNT(*) AS big_orders\nFROM orders\nWHERE amount >= 1000\nGROUP BY customer_id\nORDER BY customer_id;",
+        "out": "customer_id  big_orders\n-----------  ----------\n1            3\n2            2\n5            1"
+       },
+       {
+        "p": "Small orders are thrown away first. Then the rest are counted for each customer."
+       }
+      ]
+     },
+     {
+      "t": "SUM adds up a column",
+      "b": [
+       {
+        "code": "SELECT order_id, SUM(qty) AS units\nFROM order_items\nWHERE order_id <= 4\nGROUP BY order_id\nORDER BY order_id;",
+        "out": "order_id  units\n--------  -----\n1         2\n2         1\n3         1\n4         2"
+       }
+      ]
+     },
+     {
+      "t": "The order SQL really runs in",
+      "b": [
+       {
+        "ol": [
+         "FROM and JOIN",
+         "WHERE",
+         "GROUP BY",
+         "HAVING",
+         "SELECT",
+         "ORDER BY",
+         "LIMIT"
+        ]
+       },
+       {
+        "p": "Learn this list. It explains most SQL errors. For example, an alias made in SELECT can't be used in WHERE, because WHERE runs earlier."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Using COUNT when the question asks for a total amount. COUNT says how many rows. SUM adds their values."
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Insert, or update if it already exists",
+      "b": [
+       {
+        "p": "A user opens the app twice on the same day. The second INSERT would break the primary key of `logins`. ON CONFLICT says what to do instead."
+       },
+       {
+        "code": "INSERT INTO logins (customer_id, day) VALUES (1, '2026-03-01')\nON CONFLICT (customer_id, day) DO NOTHING;\n\nSELECT COUNT(*) AS logins FROM logins WHERE customer_id = 1;",
+        "out": "logins\n------\n4"
+       },
+       {
+        "p": "Still 4 rows and no error."
+       }
+      ]
+     },
+     {
+      "t": "Updating instead",
+      "b": [
+       {
+        "p": "`excluded` means the row you tried to insert."
+       },
+       {
+        "code": "INSERT INTO products (id, name, category, price) VALUES (4, 'Mouse', 'Electronics', 750)\nON CONFLICT (id) DO UPDATE SET price = excluded.price;\n\nSELECT name, price FROM products WHERE id = 4;",
+        "out": "name   price\n-----  -----\nMouse  750"
+       },
+       {
+        "p": "This is called an upsert. The column in ON CONFLICT must have a UNIQUE constraint or be the primary key."
+       }
+      ]
+     },
+     {
+      "t": "Why not check first in code?",
+      "b": [
+       {
+        "p": "Two requests can both check, both see nothing, and both insert. The database does it in one safe step."
+       }
+      ]
+     }
+    ]
+   },
+   "10": {
+    "teach": [
+     {
+      "t": "Filtering groups",
+      "b": [
+       {
+        "p": "WHERE tests single rows. It runs before groups exist, so it can't use COUNT or SUM. HAVING tests each group after the counting."
+       },
+       {
+        "code": "SELECT category, COUNT(*) AS items\nFROM products\nGROUP BY category\nHAVING COUNT(*) >= 2\nORDER BY category;",
+        "out": "category     items\n-----------  -----\nBooks        2\nElectronics  3"
+       },
+       {
+        "p": "Home has one product, so its group is removed."
+       }
+      ]
+     },
+     {
+      "t": "Using both",
+      "b": [
+       {
+        "code": "SELECT category, COUNT(*) AS items\nFROM products\nWHERE price > 500\nGROUP BY category\nHAVING COUNT(*) >= 2;",
+        "out": "category     items\n-----------  -----\nElectronics  3"
+       },
+       {
+        "p": "WHERE dropped SQL Notebook (250). Books now has one row left, so HAVING drops it."
+       }
+      ]
+     },
+     {
+      "t": "How to choose",
+      "b": [
+       {
+        "ul": [
+         "Is the condition about one row, such as a price or a date? WHERE.",
+         "Is it about a group, such as a count or a total? HAVING."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Putting a row condition in HAVING. It's harder to read, and the database may group rows it could have skipped."
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Working with dates in PostgreSQL",
+      "b": [
+       {
+        "code": "SELECT CURRENT_DATE;                              -- today\nSELECT now();                                     -- this moment\nSELECT DATE '2026-03-15' + 7;                     -- 2026-03-22\nSELECT DATE '2026-03-15' - DATE '2026-03-01';     -- 14 (days)\nSELECT now() - INTERVAL '30 days';\nSELECT date_trunc('month', TIMESTAMP '2026-03-15 10:30');  -- 2026-03-01 00:00:00\nSELECT EXTRACT(YEAR FROM DATE '2026-03-15');      -- 2026\nSELECT to_char(DATE '2026-03-15', 'DD Mon YYYY'); -- 15 Mar 2026",
+        "pg": true
+       },
+       {
+        "p": "These don't work in the runner on this page. Type them in psql."
+       }
+      ]
+     },
+     {
+      "t": "TIMESTAMP or TIMESTAMPTZ?",
+      "b": [
+       {
+        "p": "Use TIMESTAMPTZ. It stores an exact moment and shows it in your time zone. Plain TIMESTAMP has no zone, so \"10:30\" could mean India or London."
+       }
+      ]
+     },
+     {
+      "t": "Orders from the last 30 days",
+      "b": [
+       {
+        "code": "SELECT * FROM orders WHERE order_date >= CURRENT_DATE - 30;",
+        "pg": true
+       }
+      ]
+     }
+    ]
+   },
+   "11": {
+    "teach": [
+     {
+      "t": "Why joins exist",
+      "b": [
+       {
+        "p": "Orders store only `customer_id`, not the name. The name lives once, in customers. A join puts them side by side when you need both."
+       },
+       {
+        "code": "SELECT e.name, d.name AS department\nFROM employees e\nJOIN departments d ON d.id = e.dept_id\nWHERE e.salary > 100000;",
+        "out": "name   department\n-----  -----------\nMeera  Engineering\nArjun  Engineering\nZoya   Engineering\nNisha  Sales"
+       },
+       {
+        "p": "Read ON as \"a department row belongs to an employee row when these ids are equal\"."
+       }
+      ]
+     },
+     {
+      "t": "What happens to rows with no match",
+      "b": [
+       {
+        "p": "INNER JOIN keeps only matching pairs. Imran earns 110000 but has no department, so he is missing from the result."
+       }
+      ]
+     },
+     {
+      "t": "Aliases",
+      "b": [
+       {
+        "p": "`employees e` gives the table a short name. When both tables have a `name` column you must say which one: `e.name` or `d.name`."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Joining `e.id = d.id`. It runs, but it connects unrelated rows. Join the foreign key to the primary key.",
+         "Forgetting ON. PostgreSQL gives an error. Some databases pair every row with every row."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Text functions you will use",
+      "b": [
+       {
+        "code": "SELECT UPPER(name) AS up, LENGTH(name) AS len, SUBSTR(name, 1, 3) AS start,\n       name || ' (' || city || ')' AS label\nFROM customers\nWHERE id <= 3;",
+        "out": "up      len  start  label\n------  ---  -----  --------------\nAMAN    4    Ama    Aman (Delhi)\nBELA    4    Bel    Bela (Patna)\nCHIRAG  6    Chi    Chirag (Delhi)"
+       },
+       {
+        "ul": [
+         "`||` joins text. If one side is NULL, the result is NULL.",
+         "`TRIM(x)` removes spaces at both ends. `REPLACE(x, 'a', 'b')` swaps text."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Changing a type",
+      "b": [
+       {
+        "code": "SELECT CAST('42' AS INT) + 1 AS n, 7 / 2 AS whole, 7 / 2.0 AS decimal_value;",
+        "out": "n   whole  decimal_value\n--  -----  -------------\n43  3      3.5"
+       },
+       {
+        "p": "Dividing two integers cuts off the decimals. Make one side a decimal."
+       },
+       {
+        "p": "PostgreSQL has a short form for CAST and some extra functions:"
+       },
+       {
+        "code": "SELECT '42'::int + 1;\nSELECT CONCAT('Hi ', NULL, 'there');            -- Hi there (skips NULL)\nSELECT STRING_AGG(name, ', ' ORDER BY name) FROM customers;  -- all names in one text\nSELECT SPLIT_PART('a@b.com', '@', 2);           -- b.com",
+        "pg": true
+       }
+      ]
+     }
+    ]
+   },
+   "12": {
+    "teach": [
+     {
+      "t": "Keeping rows that have no match",
+      "b": [
+       {
+        "p": "LEFT JOIN keeps every row of the left table, the one after FROM. When nothing on the right matches, its columns are filled with NULL."
+       },
+       {
+        "code": "SELECT d.name AS department, e.name AS employee\nFROM departments d\nLEFT JOIN employees e ON e.dept_id = d.id\nWHERE d.id >= 3\nORDER BY d.id, e.name;",
+        "out": "department  employee\n----------  --------\nSupport     Dev\nSupport     Tara\nLegal       NULL"
+       },
+       {
+        "p": "Legal has no employees. It still appears once, with NULL."
+       }
+      ]
+     },
+     {
+      "t": "How to choose the join",
+      "b": [
+       {
+        "ul": [
+         "\"Show orders with their customer\": every order has one. INNER JOIN is fine.",
+         "\"Show all departments, even empty ones\": the words \"all\" and \"even\" mean LEFT JOIN.",
+         "Put the table you want to keep completely after FROM."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "RIGHT and FULL",
+      "b": [
+       {
+        "p": "RIGHT JOIN keeps the right table. Most people swap the tables and use LEFT. FULL JOIN keeps unmatched rows from both sides."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Filtering the right table in WHERE: `WHERE e.salary > 0`. For Legal the salary is NULL, so the row is removed and your LEFT JOIN acts like an INNER JOIN. Put that condition in ON."
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Foreign keys: no orphan rows",
+      "b": [
+       {
+        "p": "A foreign key says \"this value must exist in the other table\"."
+       },
+       {
+        "code": "CREATE TABLE comments (\n  id      INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  note_id INT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,\n  body    TEXT NOT NULL\n);",
+        "pg": true
+       },
+       {
+        "p": "Adding a comment for note 999 fails if that note doesn't exist."
+       }
+      ]
+     },
+     {
+      "t": "What happens when the parent is deleted?",
+      "b": [
+       {
+        "ul": [
+         "Nothing written: the delete is refused while children exist. This is the safe default.",
+         "`ON DELETE CASCADE`: the children are deleted too. Good for the comments of a note.",
+         "`ON DELETE SET NULL`: the children stay with an empty link."
+        ]
+       },
+       {
+        "p": "Never use CASCADE for payments. Money records should not disappear with a user."
+       }
+      ]
+     },
+     {
+      "t": "Something many people don't know",
+      "b": [
+       {
+        "p": "PostgreSQL indexes primary keys and UNIQUE columns by itself, but not foreign key columns. If you often search comments by note, add `CREATE INDEX ON comments (note_id);`."
+       }
+      ]
+     }
+    ]
+   },
+   "13": {
+    "teach": [
+     {
+      "t": "Finding what is missing",
+      "b": [
+       {
+        "p": "A LEFT JOIN fills unmatched rows with NULL. So keep only the rows where the right side is NULL, and you have everything without a match."
+       },
+       {
+        "p": "First, look at the join without a filter:"
+       },
+       {
+        "code": "SELECT d.name AS department, e.id AS employee_id\nFROM departments d\nLEFT JOIN employees e ON e.dept_id = d.id\nWHERE d.id IN (3, 4)\nORDER BY d.id;",
+        "out": "department  employee_id\n----------  -----------\nSupport     8\nSupport     9\nLegal       NULL"
+       },
+       {
+        "p": "Now keep only the empty ones:"
+       },
+       {
+        "code": "SELECT d.name\nFROM departments d\nLEFT JOIN employees e ON e.dept_id = d.id\nWHERE e.id IS NULL;",
+        "out": "name\n-----\nLegal"
+       }
+      ]
+     },
+     {
+      "t": "Which column to test",
+      "b": [
+       {
+        "p": "Test a column that can never be NULL in a real row, such as the primary key. If you test a column that is sometimes empty, you will get wrong rows."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Using INNER JOIN. The rows you want are removed before WHERE can find them.",
+         "Writing `= NULL` instead of `IS NULL`."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Transactions: all or nothing",
+      "b": [
+       {
+        "p": "A transfer takes money from one account and adds it to another. If the server stops in the middle, money disappears. A transaction makes both steps one unit."
+       },
+       {
+        "code": "BEGIN;\nUPDATE accounts SET balance = balance - 500 WHERE id = 1;\nUPDATE accounts SET balance = balance + 500 WHERE id = 2;\nCOMMIT;     -- or ROLLBACK; to cancel both",
+        "pg": true
+       },
+       {
+        "p": "Until COMMIT, other users don't see the change."
+       }
+      ]
+     },
+     {
+      "t": "ACID in simple words",
+      "b": [
+       {
+        "ul": [
+         "Atomic: everything happens, or nothing does.",
+         "Consistent: the rules (constraints) hold before and after.",
+         "Isolated: people working at the same time don't see half-finished work.",
+         "Durable: after COMMIT, the data survives a crash."
+        ]
+       },
+       {
+        "p": "Say these with the money example. It's a very common interview question."
+       }
+      ]
+     },
+     {
+      "t": "If one step fails",
+      "b": [
+       {
+        "p": "PostgreSQL refuses every later command in that transaction until you ROLLBACK."
+       }
+      ]
+     }
+    ]
+   },
+   "14": {
+    "teach": [
+     {
+      "t": "A table joined to itself",
+      "b": [
+       {
+        "p": "Sometimes the related row is in the same table. Use the table twice with two aliases, and pretend they are two separate copies."
+       },
+       {
+        "p": "Here we pair customers who live in the same city:"
+       },
+       {
+        "code": "SELECT a.name AS first, b.name AS second, a.city\nFROM customers a\nJOIN customers b ON b.city = a.city AND b.id > a.id\nORDER BY a.city, a.name, b.name;",
+        "out": "first   second  city\n------  ------  -----\nAman    Chirag  Delhi\nAman    Gopal   Delhi\nChirag  Gopal   Delhi\nBela    Farah   Patna"
+       },
+       {
+        "p": "`b.id > a.id` stops a person from pairing with themselves, and stops each pair from showing twice."
+       }
+      ]
+     },
+     {
+      "t": "The manager column",
+      "b": [
+       {
+        "p": "In employees, `manager_id` holds the id of another employee. Arjun's manager_id is 1, and employee 1 is Meera. So one copy plays \"the employee\" and the other plays \"the manager\"."
+       },
+       {
+        "p": "Choose clear aliases: `e` for employee and `m` for manager."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Turning the condition around: `e.id = m.manager_id` gives the people under each person, not their manager.",
+         "Using INNER JOIN. The person at the top has no manager and disappears."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Views: a saved query",
+      "b": [
+       {
+        "p": "A view gives a name to a query. You use it like a table, but it stores no data of its own. It runs the query each time."
+       },
+       {
+        "code": "CREATE VIEW paid_orders AS\nSELECT id, customer_id, amount FROM orders WHERE status = 'paid';\n\nSELECT COUNT(*) AS n, SUM(amount) AS total FROM paid_orders;",
+        "out": "n  total\n-  -----\n7  11250"
+       },
+       {
+        "p": "Useful for hiding a long join, or for showing people only some columns."
+       }
+      ]
+     },
+     {
+      "t": "Materialized views",
+      "b": [
+       {
+        "p": "A materialized view does store its result, so reading it is fast. It gets old until you refresh it."
+       },
+       {
+        "code": "CREATE MATERIALIZED VIEW daily_sales AS\nSELECT order_date, SUM(amount) AS total FROM orders GROUP BY order_date;\n\nREFRESH MATERIALIZED VIEW daily_sales;",
+        "pg": true
+       },
+       {
+        "p": "Use it for slow reports where data from an hour ago is fine."
+       }
+      ]
+     }
+    ]
+   },
+   "15": {
+    "teach": [
+     {
+      "t": "Comparing a row with its related row",
+      "b": [
+       {
+        "p": "After a self join, both rows are side by side. You can compare any of their columns in WHERE."
+       },
+       {
+        "p": "Who was hired before their own manager?"
+       },
+       {
+        "code": "SELECT e.name, e.hired_on, m.name AS manager, m.hired_on AS manager_hired\nFROM employees e\nJOIN employees m ON m.id = e.manager_id\nWHERE e.hired_on < m.hired_on;",
+        "out": "(0 rows)"
+       },
+       {
+        "p": "No rows: nobody was. An empty result is a valid answer, so don't assume your query is broken. Test it by turning the sign around:"
+       },
+       {
+        "code": "SELECT e.name, m.name AS manager\nFROM employees e\nJOIN employees m ON m.id = e.manager_id\nWHERE e.hired_on > m.hired_on\nLIMIT 3;",
+        "out": "name   manager\n-----  -------\nArjun  Meera\nZoya   Meera\nKabir  Arjun"
+       }
+      ]
+     },
+     {
+      "t": "Why INNER JOIN is right here",
+      "b": [
+       {
+        "p": "A person without a manager has nothing to compare with, so dropping them is correct."
+       }
+      ]
+     },
+     {
+      "t": "In the interview",
+      "b": [
+       {
+        "p": "This is one of the most asked SQL questions. Say it first: \"I'll join employees to itself, e for the employee and m for the manager.\" Then write it."
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "JSONB: flexible data inside a column",
+      "b": [
+       {
+        "p": "Sometimes each row needs different details: a shirt has a size, a phone has storage."
+       },
+       {
+        "code": "CREATE TABLE items (\n  id    INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  name  TEXT NOT NULL,\n  extra JSONB NOT NULL DEFAULT '{}'\n);\nINSERT INTO items (name, extra) VALUES ('Phone', '{\"storage\": 128, \"color\": \"black\"}');\n\nSELECT name, extra->>'color' AS color FROM items;          -- black\nSELECT name FROM items WHERE extra @> '{\"color\": \"black\"}';",
+        "pg": true
+       },
+       {
+        "ul": [
+         "`->` gives JSON. `->>` gives text.",
+         "`@>` asks \"does it contain this?\". A GIN index makes it fast: `CREATE INDEX ON items USING GIN (extra);`."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "JSON or JSONB?",
+      "b": [
+       {
+        "p": "JSONB is stored in a processed form, so it's faster to search and can use GIN indexes. JSON keeps the exact original text. Choose JSONB nearly always."
+       }
+      ]
+     },
+     {
+      "t": "When not to use it",
+      "b": [
+       {
+        "p": "If every row has the field, or you filter and join on it, make it a real column. Then types and constraints protect it."
+       }
+      ]
+     }
+    ]
+   },
+   "16": {
+    "teach": [
+     {
+      "t": "Joining step by step",
+      "b": [
+       {
+        "p": "An order has many lines, and each line points to a product. The table `order_items` connects orders and products. This is a many-to-many relationship."
+       },
+       {
+        "p": "Start with two tables and look at the rows:"
+       },
+       {
+        "code": "SELECT i.order_id, i.product_id, p.name\nFROM order_items i\nJOIN products p ON p.id = i.product_id\nWHERE i.order_id IN (1, 2);",
+        "out": "order_id  product_id  name\n--------  ----------  -------------\n1         1           SQL Notebook\n1         3           Keyboard\n2         2           Node Handbook"
+       },
+       {
+        "p": "One row now means \"one line of an order\". Order 1 has two lines, so it appears twice."
+       },
+       {
+        "p": "Then add the next table. Here customers and orders and lines:"
+       },
+       {
+        "code": "SELECT c.name, o.id AS order_id, i.qty\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items i ON i.order_id = o.id\nWHERE c.city = 'Mumbai';",
+        "out": "name  order_id  qty\n----  --------  ---\nDiya  7         1\nDiya  7         1\nDiya  10        1"
+       }
+      ]
+     },
+     {
+      "t": "The habit that prevents mistakes",
+      "b": [
+       {
+        "p": "After each JOIN, finish this sentence: \"One row is now one ...\". If you can't, stop and look at the data."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Joining orders straight to products. They share no column. You must go through order_items."
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Functions and triggers",
+      "b": [
+       {
+        "p": "A trigger runs a function by itself when a row changes. The usual example keeps `updated_at` correct."
+       },
+       {
+        "code": "ALTER TABLE notes ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT now();\n\nCREATE FUNCTION set_updated_at() RETURNS trigger AS $$\nBEGIN\n  NEW.updated_at = now();\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql;\n\nCREATE TRIGGER notes_updated BEFORE UPDATE ON notes\nFOR EACH ROW EXECUTE FUNCTION set_updated_at();",
+        "pg": true
+       },
+       {
+        "p": "`NEW` is the row after the change. `OLD` is the row before it."
+       }
+      ]
+     },
+     {
+      "t": "Should you use them?",
+      "b": [
+       {
+        "p": "Good for small rules that must always hold, such as timestamps or an audit log. Keep business logic in your Node code, where your team can see and test it. Hidden triggers surprise people."
+       },
+       {
+        "p": "For a fresher interview, knowing what a trigger is and this one example is enough."
+       }
+      ]
+     }
+    ]
+   },
+   "17": {
+    "teach": [
+     {
+      "t": "Counting children, including zero",
+      "b": [
+       {
+        "p": "Join the parent to its children, then group by the parent. With LEFT JOIN, a parent with no children stays as one row of NULLs. How you count decides if that shows 0 or 1."
+       },
+       {
+        "code": "SELECT d.name, COUNT(*) AS wrong, COUNT(e.id) AS correct\nFROM departments d\nLEFT JOIN employees e ON e.dept_id = d.id\nGROUP BY d.id, d.name\nORDER BY d.id;",
+        "out": "name         wrong  correct\n-----------  -----  -------\nEngineering  4      4\nSales        3      3\nSupport      2      2\nLegal        1      0"
+       },
+       {
+        "p": "Look at Legal. `COUNT(*)` counted the empty row. `COUNT(e.id)` skipped the NULL."
+       }
+      ]
+     },
+     {
+      "t": "Why group by id and name?",
+      "b": [
+       {
+        "p": "Two customers can have the same name. Grouping by only the name would mix them. The id keeps them apart, and the name is there so you can show it."
+       }
+      ]
+     },
+     {
+      "t": "The pattern to remember",
+      "b": [
+       {
+        "ol": [
+         "Start FROM the table you want complete.",
+         "LEFT JOIN the table you count.",
+         "GROUP BY the parent's id and name.",
+         "COUNT a column from the child table."
+        ]
+       }
+      ]
+     }
+    ],
+    "pg": [
+     {
+      "t": "Users and permissions",
+      "b": [
+       {
+        "p": "Your app should not connect as the superuser `postgres`. If someone gets into the app, they should not own everything."
+       },
+       {
+        "code": "CREATE ROLE app_user LOGIN PASSWORD 'change-me';\nGRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;\nREVOKE DELETE ON orders FROM app_user;",
+        "pg": true
+       },
+       {
+        "p": "Tables you create later need a new GRANT."
+       }
+      ]
+     },
+     {
+      "t": "Backup and restore",
+      "b": [
+       {
+        "p": "Run these in your terminal, not inside psql."
+       },
+       {
+        "code": "pg_dump -U postgres -Fc practice > practice.dump\ncreatedb -U postgres practice_copy\npg_restore -U postgres -d practice_copy practice.dump",
+        "pg": true
+       },
+       {
+        "p": "Try the restore once. A backup you've never restored is not proven."
+       }
+      ]
+     },
+     {
+      "t": "You have finished the basics",
+      "b": [
+       {
+        "p": "You can now create tables, protect them, change data safely and back it up. Performance comes in the lessons on indexes and EXPLAIN."
+       }
+      ]
+     }
+    ]
+   },
+   "18": {
+    "teach": [
+     {
+      "t": "EXISTS: is there at least one?",
+      "b": [
+       {
+        "p": "EXISTS runs a small query for each outer row. It's true as soon as one row is found."
+       },
+       {
+        "p": "Customers who have a cancelled order:"
+       },
+       {
+        "code": "SELECT c.name\nFROM customers c\nWHERE EXISTS (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.id AND o.status = 'cancelled'\n);",
+        "out": "name\n----\nBela\nDiya"
+       },
+       {
+        "p": "The inner query uses `c.id` from outside. That makes it a correlated subquery. `SELECT 1` is only a habit, because EXISTS ignores what you select."
+       },
+       {
+        "p": "NOT EXISTS keeps the rows where nothing was found."
+       }
+      ]
+     },
+     {
+      "t": "The NOT IN trap",
+      "b": [
+       {
+        "p": "Which employees are not anyone's manager? This looks correct:"
+       },
+       {
+        "code": "SELECT name FROM employees\nWHERE id NOT IN (SELECT manager_id FROM employees);",
+        "out": "(0 rows)"
+       },
+       {
+        "p": "Zero rows! Meera's manager_id is NULL. \"Is 4 different from unknown?\" is unknown, so no row passes. NOT EXISTS doesn't have this problem."
+       }
+      ]
+     },
+     {
+      "t": "EXISTS or JOIN?",
+      "b": [
+       {
+        "p": "A join repeats the customer once for each match. EXISTS shows each customer once."
+       }
+      ]
+     }
+    ]
+   },
+   "19": {
+    "teach": [
+     {
+      "t": "A query inside a query",
+      "b": [
+       {
+        "p": "A subquery in brackets that returns one value can be used like a number. It's called a scalar subquery."
+       },
+       {
+        "code": "SELECT name, price\nFROM products\nWHERE price = (SELECT MAX(price) FROM products);",
+        "out": "name    price\n------  -----\nWebcam  2200"
+       },
+       {
+        "p": "The inner query gives 2200. The outer query then finds the product with that price."
+       }
+      ]
+     },
+     {
+      "t": "Thinking in steps",
+      "b": [
+       {
+        "p": "Solve hard questions in small sentences. \"The newest order before the newest order\" becomes:"
+       },
+       {
+        "ol": [
+         "Which date is the newest?",
+         "Which date is the newest among those smaller than it?"
+        ]
+       },
+       {
+        "code": "SELECT MAX(order_date) AS second_newest\nFROM orders\nWHERE order_date < (SELECT MAX(order_date) FROM orders);",
+        "out": "second_newest\n-------------\n2026-03-15"
+       },
+       {
+        "p": "The same idea works for salaries."
+       }
+      ]
+     },
+     {
+      "t": "Another way: OFFSET",
+      "b": [
+       {
+        "p": "`SELECT DISTINCT ... ORDER BY ... DESC LIMIT 1 OFFSET 1` skips the first value. Without DISTINCT it's wrong when two rows share the top value."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Using `=` with a subquery that returns many rows. PostgreSQL gives an error. Use IN for a list."
+       }
+      ]
+     }
+    ]
+   },
+   "20": {
+    "teach": [
+     {
+      "t": "Comparing each row with a total value",
+      "b": [
+       {
+        "p": "WHERE looks at one row at a time, so it doesn't know the average of all rows. A subquery calculates it first."
+       },
+       {
+        "code": "SELECT ROUND(AVG(price), 1) AS average FROM products;",
+        "out": "average\n-------\n1083.3"
+       },
+       {
+        "p": "Now use that calculation inside another query:"
+       },
+       {
+        "code": "SELECT name, price\nFROM products\nWHERE price < (SELECT AVG(price) FROM products)\nORDER BY price;",
+        "out": "name           price\n-------------  -----\nSQL Notebook   250\nNode Handbook  600\nMouse          700\nDesk Lamp      950"
+       }
+      ]
+     },
+     {
+      "t": "Showing the average beside each row",
+      "b": [
+       {
+        "p": "A scalar subquery can also be in SELECT."
+       },
+       {
+        "code": "SELECT name, price, price - (SELECT MIN(price) FROM products) AS above_cheapest\nFROM products\nWHERE category = 'Electronics';",
+        "out": "name      price  above_cheapest\n--------  -----  --------------\nKeyboard  1800   1550\nMouse     700    450\nWebcam    2200   1950"
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "`WHERE price < AVG(price)`. Aggregates are not allowed in WHERE.",
+         "Typing the number yourself, such as `WHERE price < 1083`. It becomes wrong when the data changes."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "21": {
+    "teach": [
+     {
+      "t": "Finding repeats",
+      "b": [
+       {
+        "p": "Put equal values in one group and keep the groups with more than one row."
+       },
+       {
+        "p": "Which cities have more than one customer?"
+       },
+       {
+        "code": "SELECT city, COUNT(*) AS people\nFROM customers\nGROUP BY city\nHAVING COUNT(*) > 1\nORDER BY city;",
+        "out": "city   people\n-----  ------\nDelhi  3\nPatna  2"
+       }
+      ]
+     },
+     {
+      "t": "Repeats across two columns",
+      "b": [
+       {
+        "p": "Group by both. Did any customer place two orders with the same status?"
+       },
+       {
+        "code": "SELECT customer_id, status, COUNT(*) AS times\nFROM orders\nGROUP BY customer_id, status\nHAVING COUNT(*) > 1;",
+        "out": "customer_id  status  times\n-----------  ------  -----\n1            paid    3\n2            paid    2"
+       }
+      ]
+     },
+     {
+      "t": "NULL in groups",
+      "b": [
+       {
+        "p": "GROUP BY puts all NULLs in one group, though `NULL = NULL` is not true. Two people without an email are not duplicates, so filter NULL first."
+       }
+      ]
+     },
+     {
+      "t": "Preventing repeats",
+      "b": [
+       {
+        "p": "Finding duplicates is a repair. The real fix is a constraint:"
+       },
+       {
+        "code": "ALTER TABLE customers ADD CONSTRAINT customers_email_key UNIQUE (email);",
+        "pg": true
+       },
+       {
+        "p": "This fails while duplicates exist, so clean them first. UNIQUE still allows many NULLs."
+       }
+      ]
+     }
+    ]
+   },
+   "22": {
+    "teach": [
+     {
+      "t": "A join and a group together",
+      "b": [
+       {
+        "p": "Join first to get the names, then group and calculate."
+       },
+       {
+        "p": "Newest hire date in each department:"
+       },
+       {
+        "code": "SELECT d.name, MAX(e.hired_on) AS newest_hire, COUNT(*) AS people\nFROM employees e\nJOIN departments d ON d.id = e.dept_id\nGROUP BY d.id, d.name\nORDER BY d.name;",
+        "out": "name         newest_hire  people\n-----------  -----------  ------\nEngineering  2023-06-01   4\nSales        2024-03-11   3\nSupport      2024-08-19   2"
+       }
+      ]
+     },
+     {
+      "t": "Build it in this order",
+      "b": [
+       {
+        "ol": [
+         "Write the join with `SELECT *` and look at the rows.",
+         "Decide what one group is: here, one department.",
+         "Add GROUP BY and the aggregate."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Who is missing?",
+      "b": [
+       {
+        "p": "Legal has no employees, and Imran has no department. INNER JOIN drops both. Always say this to the interviewer and ask if they want them shown."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Adding `e.name` to see who it was. MAX gives only the value, not the person. Tomorrow you will learn how to get the person."
+       }
+      ]
+     }
+    ]
+   },
+   "23": {
+    "teach": [
+     {
+      "t": "The value is easy, the row is harder",
+      "b": [
+       {
+        "p": "MAX gives the highest price in a category, but not which product it was. You need two steps: find the highest value of the group, then find the rows with that value."
+       },
+       {
+        "p": "The cheapest product in each category:"
+       },
+       {
+        "code": "SELECT p.category, p.name, p.price\nFROM products p\nWHERE p.price = (\n  SELECT MIN(x.price) FROM products x\n  WHERE x.category = p.category\n)\nORDER BY p.category;",
+        "out": "category     name          price\n-----------  ------------  -----\nBooks        SQL Notebook  250\nElectronics  Mouse         700\nHome         Desk Lamp     950"
+       },
+       {
+        "p": "For each product, the inner query asks: \"what is the lowest price in my category?\" It uses `p.category` from outside, so it's a correlated subquery."
+       }
+      ]
+     },
+     {
+      "t": "Another way: join to the groups",
+      "b": [
+       {
+        "code": "SELECT p.category, p.name, p.price\nFROM products p\nJOIN (SELECT category, MIN(price) AS low FROM products GROUP BY category) g\n  ON g.category = p.category AND g.low = p.price\nORDER BY p.category;",
+        "out": "category     name          price\n-----------  ------------  -----\nBooks        SQL Notebook  250\nElectronics  Mouse         700\nHome         Desk Lamp     950"
+       },
+       {
+        "p": "Both keep ties: two products with the same lowest price are both shown."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "`SELECT category, name, MIN(price) ... GROUP BY category`. PostgreSQL refuses it, because name is not grouped."
+       }
+      ]
+     }
+    ]
+   },
+   "24": {
+    "teach": [
+     {
+      "t": "If and else inside a query",
+      "b": [
+       {
+        "p": "CASE checks conditions from top to bottom and returns the first one that is true."
+       },
+       {
+        "code": "SELECT name, salary,\n  CASE\n    WHEN salary >= 150000 THEN 'senior'\n    WHEN salary >= 80000 THEN 'middle'\n    ELSE 'junior'\n  END AS band\nFROM employees\nWHERE id <= 6;",
+        "out": "name   salary  band\n-----  ------  ------\nMeera  240000  senior\nArjun  180000  senior\nZoya   180000  senior\nKabir  95000   middle\nNisha  150000  senior\nRohan  70000   junior"
+       },
+       {
+        "p": "Kabir with 95000 fails the first test and passes the second. You don't need to write `AND salary < 150000`, because higher salaries already stopped above."
+       }
+      ]
+     },
+     {
+      "t": "Where you can use it",
+      "b": [
+       {
+        "p": "CASE gives a value, so it works in SELECT, ORDER BY, GROUP BY and inside SUM."
+       },
+       {
+        "code": "SELECT id, status\nFROM orders\nWHERE customer_id = 1\nORDER BY CASE status WHEN 'pending' THEN 1 ELSE 2 END, id;",
+        "out": "id  status\n--  -------\n11  pending\n1   paid\n2   paid\n6   paid"
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Forgetting END.",
+         "Leaving out ELSE. Rows that match nothing get NULL.",
+         "Putting the widest condition first, so the others are never reached."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "25": {
+    "teach": [
+     {
+      "t": "Counting only some rows",
+      "b": [
+       {
+        "p": "Turn each row into 1 or 0 with CASE, then add them up. The sum is the count."
+       },
+       {
+        "code": "SELECT\n  SUM(CASE WHEN price >= 1000 THEN 1 ELSE 0 END) AS costly,\n  SUM(CASE WHEN price < 1000 THEN 1 ELSE 0 END) AS cheap\nFROM products;",
+        "out": "costly  cheap\n------  -----\n2       4"
+       },
+       {
+        "p": "WHERE can't do this, because it keeps one kind of row for the whole query. Here you need both counts in one row."
+       }
+      ]
+     },
+     {
+      "t": "With groups",
+      "b": [
+       {
+        "code": "SELECT category,\n  COUNT(*) AS total,\n  SUM(CASE WHEN price >= 1000 THEN 1 ELSE 0 END) AS costly\nFROM products\nGROUP BY category\nORDER BY category;",
+        "out": "category     total  costly\n-----------  -----  ------\nBooks        2      0\nElectronics  3      2\nHome         1      0"
+       }
+      ]
+     },
+     {
+      "t": "The PostgreSQL way",
+      "b": [
+       {
+        "code": "SELECT COUNT(*) FILTER (WHERE price >= 1000) AS costly,\n       COUNT(*) FILTER (WHERE price < 1000)  AS cheap\nFROM products;",
+        "pg": true
+       },
+       {
+        "p": "FILTER is easier to read. Know both, because MySQL doesn't have FILTER."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "`COUNT(CASE WHEN ... THEN 1 ELSE 0 END)`. COUNT counts every value that isn't NULL, so 0 is counted too. Use SUM, or leave out ELSE."
+       }
+      ]
+     }
+    ]
+   },
+   "26": {
+    "teach": [
+     {
+      "t": "Grouping by month",
+      "b": [
+       {
+        "p": "Each order has a full date. To group by month, first turn the date into its month, then group by that result."
+       },
+       {
+        "p": "As text, a date is `2026-01-28`. Its first 7 characters are the month."
+       },
+       {
+        "code": "SELECT SUBSTR(CAST(joined_on AS TEXT), 1, 7) AS month, COUNT(*) AS joined\nFROM customers\nGROUP BY SUBSTR(CAST(joined_on AS TEXT), 1, 7)\nORDER BY month;",
+        "out": "month    joined\n-------  ------\n2025-11  2\n2025-12  1\n2026-01  2\n2026-02  2"
+       },
+       {
+        "p": "The format YYYY-MM sorts correctly as text. A format such as \"Jan 2026\" would not."
+       }
+      ]
+     },
+     {
+      "t": "The PostgreSQL way",
+      "b": [
+       {
+        "code": "SELECT date_trunc('month', joined_on) AS month, COUNT(*) AS joined\nFROM customers\nGROUP BY 1\nORDER BY 1;\n\nSELECT to_char(joined_on, 'YYYY-MM') AS month FROM customers;",
+        "pg": true
+       },
+       {
+        "p": "date_trunc cuts the date down to the start of its month. `GROUP BY 1` means the first column in SELECT."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Grouping by month number only. January 2025 and January 2026 would be mixed.",
+         "Forgetting that months with no rows are missing, not zero."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "27": {
+    "teach": [
+     {
+      "t": "Replacing NULL",
+      "b": [
+       {
+        "p": "COALESCE returns its first value that isn't NULL."
+       },
+       {
+        "code": "SELECT name, COALESCE(manager_id, 0) AS manager\nFROM employees\nWHERE id <= 3;",
+        "out": "name   manager\n-----  -------\nMeera  0\nArjun  1\nZoya   1"
+       }
+      ]
+     },
+     {
+      "t": "SUM of nothing is NULL",
+      "b": [
+       {
+        "p": "COUNT of no rows is 0, but SUM of no rows is NULL. That surprises people in reports."
+       },
+       {
+        "code": "SELECT d.name, SUM(e.salary) AS raw, COALESCE(SUM(e.salary), 0) AS total\nFROM departments d\nLEFT JOIN employees e ON e.dept_id = d.id\nGROUP BY d.id, d.name\nORDER BY d.id;",
+        "out": "name         raw     total\n-----------  ------  ------\nEngineering  695000  695000\nSales        302000  302000\nSupport      122000  122000\nLegal        NULL    0"
+       }
+      ]
+     },
+     {
+      "t": "ON or WHERE in a LEFT JOIN?",
+      "b": [
+       {
+        "ul": [
+         "A condition in ON decides which right rows can match. Left rows always stay.",
+         "A condition in WHERE removes finished rows, including the ones filled with NULL."
+        ]
+       },
+       {
+        "p": "Departments with their high earners, keeping every department:"
+       },
+       {
+        "code": "SELECT d.name, COUNT(e.id) AS high_earners\nFROM departments d\nLEFT JOIN employees e ON e.dept_id = d.id AND e.salary > 100000\nGROUP BY d.id, d.name\nORDER BY d.id;",
+        "out": "name         high_earners\n-----------  ------------\nEngineering  3\nSales        1\nSupport      0\nLegal        0"
+       },
+       {
+        "p": "Move the salary test to WHERE and Support and Legal disappear. Try it in the editor."
+       }
+      ]
+     }
+    ]
+   },
+   "28": {
+    "teach": [
+     {
+      "t": "Naming a step with WITH",
+      "b": [
+       {
+        "p": "A CTE (common table expression) gives a name to a query, so the next part can use it like a table. You read it from top to bottom instead of inside out."
+       },
+       {
+        "code": "WITH per_order AS (\n  SELECT order_id, SUM(qty) AS units\n  FROM order_items\n  GROUP BY order_id\n)\nSELECT order_id, units\nFROM per_order\nWHERE units >= 2;",
+        "out": "order_id  units\n--------  -----\n1         2\n4         2\n6         2\n7         2\n8         2\n11        2"
+       },
+       {
+        "p": "Without the CTE you would need HAVING or a subquery. With three or four steps, names help a lot."
+       }
+      ]
+     },
+     {
+      "t": "Using it twice",
+      "b": [
+       {
+        "code": "WITH per_order AS (\n  SELECT order_id, SUM(qty) AS units FROM order_items GROUP BY order_id\n)\nSELECT COUNT(*) AS orders, (SELECT MAX(units) FROM per_order) AS biggest\nFROM per_order;",
+        "out": "orders  biggest\n------  -------\n11      2"
+       }
+      ]
+     },
+     {
+      "t": "Several steps",
+      "b": [
+       {
+        "p": "`WITH a AS (...), b AS (...) SELECT ...`. Write WITH once and put commas between. Step b can use a."
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "A comma after the last CTE.",
+         "Expecting it to exist later. It lives only for that one query."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "29": {
+    "teach": [
+     {
+      "t": "Comparing with your own group",
+      "b": [
+       {
+        "p": "\"More than the company average\" needs one number. \"More than your own department's average\" needs a different number for each department. So make a small table of averages, then join it."
+       },
+       {
+        "p": "Products that cost more than the average of their category:"
+       },
+       {
+        "code": "WITH a AS (\n  SELECT category, AVG(price) AS average\n  FROM products\n  GROUP BY category\n)\nSELECT p.name, p.price, ROUND(a.average, 1) AS average\nFROM products p\nJOIN a ON a.category = p.category\nWHERE p.price > a.average;",
+        "out": "name           price  average\n-------------  -----  -------\nNode Handbook  600    425\nKeyboard       1800   1566.7\nWebcam         2200   1566.7"
+       }
+      ]
+     },
+     {
+      "t": "The three steps",
+      "b": [
+       {
+        "ol": [
+         "One row per group, with the average.",
+         "Join each person or product to the row of its group.",
+         "Compare."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Things to notice",
+      "b": [
+       {
+        "p": "A group with one member can never appear, because nobody is above their own average. The comparison is `>`, not `>=`."
+       },
+       {
+        "p": "You will soon see a shorter way with window functions."
+       }
+      ]
+     }
+    ]
+   },
+   "30": {
+    "teach": [
+     {
+      "t": "Window functions: keep the rows",
+      "b": [
+       {
+        "p": "GROUP BY squeezes many rows into one. A window function calculates over a group but keeps every row."
+       },
+       {
+        "p": "Compare. This gives one row per category: `SELECT category, MAX(price) ... GROUP BY category`. This keeps all six products:"
+       },
+       {
+        "code": "SELECT name, category, price,\n  MAX(price) OVER (PARTITION BY category) AS category_max\nFROM products\nORDER BY category, price;",
+        "out": "name           category     price  category_max\n-------------  -----------  -----  ------------\nSQL Notebook   Books        250    600\nNode Handbook  Books        600    600\nMouse          Electronics  700    2200\nKeyboard       Electronics  1800   2200\nWebcam         Electronics  2200   2200\nDesk Lamp      Home         950    950"
+       },
+       {
+        "p": "`OVER` makes it a window function. `PARTITION BY` says which rows belong together."
+       }
+      ]
+     },
+     {
+      "t": "Numbering rows",
+      "b": [
+       {
+        "p": "ROW_NUMBER gives 1, 2, 3 in the order you choose. It starts again for each partition."
+       },
+       {
+        "code": "SELECT category, name,\n  ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC) AS n\nFROM products\nORDER BY category, n;",
+        "out": "category     name           n\n-----------  -------------  -\nBooks        Node Handbook  1\nBooks        SQL Notebook   2\nElectronics  Webcam         1\nElectronics  Keyboard       2\nElectronics  Mouse          3\nHome         Desk Lamp      1"
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Forgetting ORDER BY inside OVER. The numbers then follow no fixed order.",
+         "Thinking the ORDER BY inside OVER sorts the result. Only the ORDER BY at the end does that."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "31": {
+    "teach": [
+     {
+      "t": "First row of each group",
+      "b": [
+       {
+        "p": "Number the rows inside each group, then keep number 1. You will use this pattern again and again."
+       },
+       {
+        "p": "The most recently hired person in each department:"
+       },
+       {
+        "code": "WITH r AS (\n  SELECT dept_id, name, hired_on,\n    ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY hired_on DESC, id DESC) AS n\n  FROM employees\n  WHERE dept_id IS NOT NULL\n)\nSELECT dept_id, name, hired_on\nFROM r\nWHERE n = 1;",
+        "out": "dept_id  name   hired_on\n-------  -----  ----------\n1        Kabir  2023-06-01\n2        Sara   2024-03-11\n3        Tara   2024-08-19"
+       }
+      ]
+     },
+     {
+      "t": "Why the CTE is needed",
+      "b": [
+       {
+        "p": "WHERE runs before window functions are calculated. So `WHERE ROW_NUMBER() OVER (...) = 1` is an error. The CTE finishes the numbering first."
+       }
+      ]
+     },
+     {
+      "t": "First or last?",
+      "b": [
+       {
+        "p": "`ORDER BY date` puts the oldest at 1. `ORDER BY date DESC` puts the newest at 1. Read the question twice."
+       },
+       {
+        "p": "Add the id as a second sort column, so that a tie on the same date always gives the same row."
+       }
+      ]
+     }
+    ]
+   },
+   "32": {
+    "teach": [
+     {
+      "t": "Three ways to number ties",
+      "b": [
+       {
+        "p": "Think of a race where two people finish together in second place."
+       },
+       {
+        "ul": [
+         "ROW_NUMBER: 1, 2, 3, 4. It ignores the tie.",
+         "RANK: 1, 2, 2, 4. It leaves a gap after the tie.",
+         "DENSE_RANK: 1, 2, 2, 3. No gap."
+        ]
+       },
+       {
+        "p": "Cities from the fewest customers to the most. Jaipur and Mumbai tie:"
+       },
+       {
+        "code": "WITH c AS (SELECT city, COUNT(*) AS people FROM customers GROUP BY city)\nSELECT city, people,\n  ROW_NUMBER() OVER (ORDER BY people, city) AS row_num,\n  RANK() OVER (ORDER BY people) AS rnk,\n  DENSE_RANK() OVER (ORDER BY people) AS dense\nFROM c\nORDER BY people, city;",
+        "out": "city    people  row_num  rnk  dense\n------  ------  -------  ---  -----\nJaipur  1       1        1    1\nMumbai  1       2        1    1\nPatna   2       3        3    2\nDelhi   3       4        4    3"
+       },
+       {
+        "p": "Look at Patna, the row after the tie: RANK says 3 and DENSE_RANK says 2."
+       }
+      ]
+     },
+     {
+      "t": "Which one to use",
+      "b": [
+       {
+        "ul": [
+         "\"Give me exactly one per group\": ROW_NUMBER.",
+         "\"The third highest value\": DENSE_RANK, because it counts different values.",
+         "\"Position in a competition\": RANK."
+        ]
+       },
+       {
+        "p": "In the interview, ask \"how should ties be handled?\" before you write anything. It shows experience."
+       }
+      ]
+     }
+    ]
+   },
+   "33": {
+    "teach": [
+     {
+      "t": "The Nth highest value",
+      "b": [
+       {
+        "p": "With DENSE_RANK, the highest value is 1, the next different value is 2, and so on. So the Nth highest value is simply rank N."
+       },
+       {
+        "p": "The second highest price:"
+       },
+       {
+        "code": "WITH r AS (\n  SELECT name, price, DENSE_RANK() OVER (ORDER BY price DESC) AS k\n  FROM products\n)\nSELECT name, price\nFROM r\nWHERE k = 2;",
+        "out": "name      price\n--------  -----\nKeyboard  1800"
+       }
+      ]
+     },
+     {
+      "t": "Why not the others?",
+      "b": [
+       {
+        "ul": [
+         "ROW_NUMBER counts people, not values. With salaries 180000, 180000, 150000, number 2 is still 180000.",
+         "RANK skips numbers after a tie, so rank 3 may not exist.",
+         "`LIMIT 1 OFFSET 2` has the same problem as ROW_NUMBER, unless you use DISTINCT."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "One value or all people?",
+      "b": [
+       {
+        "p": "If the question wants only the value, two people with the same salary would show it twice. Use DISTINCT. If it wants the people, show them all."
+       }
+      ]
+     }
+    ]
+   },
+   "34": {
+    "teach": [
+     {
+      "t": "Top N in each group",
+      "b": [
+       {
+        "p": "You know both parts: PARTITION BY restarts for each group, and DENSE_RANK handles ties. Put them together and keep ranks up to N."
+       },
+       {
+        "p": "The two most expensive products in each category:"
+       },
+       {
+        "code": "WITH r AS (\n  SELECT category, name, price,\n    DENSE_RANK() OVER (PARTITION BY category ORDER BY price DESC) AS k\n  FROM products\n)\nSELECT category, name, price\nFROM r\nWHERE k <= 2\nORDER BY category, price DESC;",
+        "out": "category     name           price\n-----------  -------------  -----\nBooks        Node Handbook  600\nBooks        SQL Notebook   250\nElectronics  Webcam         2200\nElectronics  Keyboard       1800\nHome         Desk Lamp      950"
+       },
+       {
+        "p": "Home has only one product, so it shows one row. That's fine."
+       }
+      ]
+     },
+     {
+      "t": "Why GROUP BY with LIMIT fails",
+      "b": [
+       {
+        "p": "LIMIT cuts the whole result, not each group. There is no \"LIMIT per group\" in standard SQL, so this pattern is the answer."
+       }
+      ]
+     },
+     {
+      "t": "Read the question carefully",
+      "b": [
+       {
+        "ul": [
+         "\"Two highest salaries\": DENSE_RANK, and there may be more than two people.",
+         "\"Two people\": ROW_NUMBER, always two at most."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "35": {
+    "teach": [
+     {
+      "t": "A sum that grows row by row",
+      "b": [
+       {
+        "p": "SUM as a window function with ORDER BY adds every row up to the current one."
+       },
+       {
+        "p": "Units sold, order by order:"
+       },
+       {
+        "code": "WITH u AS (SELECT order_id, SUM(qty) AS units FROM order_items GROUP BY order_id)\nSELECT order_id, units,\n  SUM(units) OVER (ORDER BY order_id) AS so_far\nFROM u\nORDER BY order_id\nLIMIT 6;",
+        "out": "order_id  units  so_far\n--------  -----  ------\n1         2      2\n2         1      3\n3         1      4\n4         2      6\n5         1      7\n6         2      9"
+       }
+      ]
+     },
+     {
+      "t": "Without ORDER BY",
+      "b": [
+       {
+        "p": "`SUM(units) OVER ()` gives the full total on every row. The ORDER BY inside OVER is what makes it a running total."
+       }
+      ]
+     },
+     {
+      "t": "The tie problem",
+      "b": [
+       {
+        "p": "By default, rows with the same ORDER BY value are added together, so they all show the same total. Two orders on 28 January would both jump at once. Add the id to make each row different: `ORDER BY order_date, id`."
+       }
+      ]
+     },
+     {
+      "t": "For each customer",
+      "b": [
+       {
+        "p": "Add PARTITION BY and the total starts again: `SUM(amount) OVER (PARTITION BY customer_id ORDER BY order_date, id)`."
+       }
+      ]
+     }
+    ]
+   },
+   "36": {
+    "teach": [
+     {
+      "t": "Looking at the row before",
+      "b": [
+       {
+        "p": "LAG reads a value from the previous row. LEAD reads from the next row. \"Previous\" depends on the ORDER BY inside OVER."
+       },
+       {
+        "code": "SELECT name, hired_on,\n  LAG(name) OVER (ORDER BY hired_on) AS hired_before,\n  LEAD(name) OVER (ORDER BY hired_on) AS hired_after\nFROM employees\nWHERE dept_id = 1\nORDER BY hired_on;",
+        "out": "name   hired_on    hired_before  hired_after\n-----  ----------  ------------  -----------\nMeera  2019-04-01  NULL          Arjun\nArjun  2020-07-15  Meera         Zoya\nZoya   2021-01-10  Arjun         Kabir\nKabir  2023-06-01  Zoya          NULL"
+       },
+       {
+        "p": "The first row has nobody before it, so LAG gives NULL. The last row has nobody after it."
+       }
+      ]
+     },
+     {
+      "t": "Calculating a difference",
+      "b": [
+       {
+        "p": "Subtract the previous value from the current one. A calculation with NULL is NULL, so the first row has no difference."
+       },
+       {
+        "code": "SELECT name, price, price - LAG(price) OVER (ORDER BY price) AS step_up\nFROM products\nORDER BY price;",
+        "out": "name           price  step_up\n-------------  -----  -------\nSQL Notebook   250    NULL\nNode Handbook  600    350\nMouse          700    100\nDesk Lamp      950    250\nKeyboard       1800   850\nWebcam         2200   400"
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Turning it around: `LAG(x) - x` gives the opposite sign.",
+         "Forgetting PARTITION BY when there are several customers. The first order of one customer would be compared with the last order of another."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "37": {
+    "teach": [
+     {
+      "t": "Two steps: group, then compare",
+      "b": [
+       {
+        "p": "You can't easily compare months until each month is one row. So use a CTE to make one row per month, then use LAG on that small result."
+       },
+       {
+        "p": "Customers who joined each month, and the change:"
+       },
+       {
+        "code": "WITH m AS (\n  SELECT SUBSTR(CAST(joined_on AS TEXT), 1, 7) AS month, COUNT(*) AS joined\n  FROM customers\n  GROUP BY SUBSTR(CAST(joined_on AS TEXT), 1, 7)\n)\nSELECT month, joined, joined - LAG(joined) OVER (ORDER BY month) AS change\nFROM m\nORDER BY month;",
+        "out": "month    joined  change\n-------  ------  ------\n2025-11  2       NULL\n2025-12  1       -1\n2026-01  2       1\n2026-02  2       0"
+       }
+      ]
+     },
+     {
+      "t": "Growth in percent",
+      "b": [
+       {
+        "p": "`100.0 * (this - previous) / previous`. If the previous month can be 0, protect it: `/ NULLIF(previous, 0)`. NULLIF turns 0 into NULL, and dividing by NULL gives NULL instead of an error."
+       }
+      ]
+     },
+     {
+      "t": "The hidden trap",
+      "b": [
+       {
+        "p": "LAG looks at the previous row, not the previous month. If March had no customers, April would be compared with February. Real reports first make a list of all months, then LEFT JOIN the data."
+       }
+      ]
+     }
+    ]
+   },
+   "38": {
+    "teach": [
+     {
+      "t": "A part divided by the whole",
+      "b": [
+       {
+        "p": "A percentage needs two numbers: the group's sum and the total sum. The total comes from a subquery."
+       },
+       {
+        "p": "Share of customers in each city:"
+       },
+       {
+        "code": "SELECT city,\n  COUNT(*) AS people,\n  ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM customers), 1) AS pct\nFROM customers\nGROUP BY city\nORDER BY pct DESC, city;",
+        "out": "city    people  pct\n------  ------  ----\nDelhi   3       42.9\nPatna   2       28.6\nJaipur  1       14.3\nMumbai  1       14.3"
+       }
+      ]
+     },
+     {
+      "t": "Why 100.0 and not 100?",
+      "b": [
+       {
+        "p": "In SQL, a whole number divided by a whole number is a whole number."
+       },
+       {
+        "code": "SELECT 100 * 3 / 7 AS cut_off, ROUND(100.0 * 3 / 7, 1) AS right_way;",
+        "out": "cut_off  right_way\n-------  ---------\n42       42.9"
+       },
+       {
+        "p": "Never write `3 / 7 * 100`. The first part becomes 0, so the result is 0."
+       }
+      ]
+     },
+     {
+      "t": "With a window function",
+      "b": [
+       {
+        "p": "`SUM(COUNT(*)) OVER ()` adds up the counts of all groups. It looks strange but it's common in PostgreSQL reports."
+       }
+      ]
+     },
+     {
+      "t": "Check yourself",
+      "b": [
+       {
+        "p": "The percentages should add up to about 100. Rounding can make it 99.9 or 100.1."
+       }
+      ]
+     }
+    ]
+   },
+   "39": {
+    "teach": [
+     {
+      "t": "The top one, with ties",
+      "b": [
+       {
+        "p": "First calculate a total for each item in a CTE. Then keep the rows whose total equals the highest total."
+       },
+       {
+        "p": "Which customer placed the most orders?"
+       },
+       {
+        "code": "WITH t AS (\n  SELECT c.name, COUNT(*) AS orders\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id\n  GROUP BY c.id, c.name\n)\nSELECT name, orders\nFROM t\nWHERE orders = (SELECT MAX(orders) FROM t);",
+        "out": "name  orders\n----  ------\nAman  4"
+       }
+      ]
+     },
+     {
+      "t": "Why not ORDER BY and LIMIT 1?",
+      "b": [
+       {
+        "p": "It's shorter, but if two items share first place it shows only one, and you wouldn't know. PostgreSQL has a middle way:"
+       },
+       {
+        "code": "SELECT name, orders FROM t ORDER BY orders DESC FETCH FIRST 1 ROW WITH TIES;",
+        "pg": true
+       }
+      ]
+     },
+     {
+      "t": "Plan the joins first",
+      "b": [
+       {
+        "p": "To reach product names from orders you need orders, order_items and products. Which table has the status? Which has the quantity? Answer that before you write."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Counting rows when the question asks for units. One order line can hold 2 units, so use `SUM(qty)`."
+       }
+      ]
+     }
+    ]
+   },
+   "40": {
+    "teach": [
+     {
+      "t": "Two conditions on different rows",
+      "b": [
+       {
+        "p": "Who has both a paid and a cancelled order? One order has only one status, so `status = 'paid' AND status = 'cancelled'` is never true. The answer is spread over several rows."
+       },
+       {
+        "p": "The method: keep rows that match either one, group by customer, and check that both were found."
+       },
+       {
+        "code": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nWHERE o.status IN ('paid', 'cancelled')\nGROUP BY c.id, c.name\nHAVING COUNT(DISTINCT o.status) = 2;",
+        "out": "name\n----\nBela\nDiya"
+       },
+       {
+        "p": "These customers have at least one paid and at least one cancelled order."
+       }
+      ]
+     },
+     {
+      "t": "Why DISTINCT?",
+      "b": [
+       {
+        "p": "Aman has three paid orders and none cancelled. `COUNT(o.status)` gives 3. `COUNT(DISTINCT o.status)` gives 1, which is what we want to test."
+       }
+      ]
+     },
+     {
+      "t": "Other ways",
+      "b": [
+       {
+        "ul": [
+         "Two EXISTS, one for each condition. Very clear when there are only two.",
+         "For three things, use `IN` with three values and `= 3`."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "41": {
+    "teach": [
+     {
+      "t": "\"All of them\" means \"none missing\"",
+      "b": [
+       {
+        "p": "SQL has no simple word for \"every\". Turn the sentence around. \"He attended every class\" is the same as \"there is no class he missed\"."
+       },
+       {
+        "p": "So you need two NOT EXISTS. Build it from the inside:"
+       },
+       {
+        "ol": [
+         "Did this customer log in on this day?",
+         "Is there a day without such a login?",
+         "Keep customers for whom no such day exists."
+        ]
+       },
+       {
+        "p": "Customers who logged in on both 1 March and 3 March:"
+       },
+       {
+        "code": "WITH days AS (\n  SELECT DISTINCT day FROM logins WHERE day IN ('2026-03-01', '2026-03-03')\n)\nSELECT c.name\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM days d\n  WHERE NOT EXISTS (\n    SELECT 1 FROM logins l\n    WHERE l.customer_id = c.id AND l.day = d.day\n  )\n);",
+        "out": "name\n----\nAman\nBela"
+       }
+      ]
+     },
+     {
+      "t": "The counting way",
+      "b": [
+       {
+        "p": "Count how many different ones the customer has, and compare it with the total number: `HAVING COUNT(DISTINCT l.day) = (SELECT COUNT(*) FROM days)`. Many people find this easier."
+       }
+      ]
+     },
+     {
+      "t": "A detail to mention",
+      "b": [
+       {
+        "p": "If the list is empty, nothing is missing, so NOT EXISTS returns every customer."
+       }
+      ]
+     }
+    ]
+   },
+   "42": {
+    "teach": [
+     {
+      "t": "A percentage of groups",
+      "b": [
+       {
+        "p": "Sometimes you count things, then count the counts. Do it in two steps."
+       },
+       {
+        "p": "What percent of orders have two or more lines?"
+       },
+       {
+        "code": "WITH t AS (\n  SELECT order_id, COUNT(*) AS n\n  FROM order_items\n  GROUP BY order_id\n)\nSELECT SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) AS many_lines,\n  COUNT(*) AS all_orders,\n  ROUND(100.0 * SUM(CASE WHEN n >= 2 THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct\nFROM t;",
+        "out": "many_lines  all_orders  pct\n----------  ----------  ----\n3           11          27.3"
+       },
+       {
+        "p": "Step 1 has one row per order. Step 2 turns those rows into one answer."
+       }
+      ]
+     },
+     {
+      "t": "Percent of what?",
+      "b": [
+       {
+        "p": "The number under the line changes the answer completely. \"Repeat buyers\" could be a percent of all customers, or only of those who bought. Say your definition before you write the query. In a real job this avoids wrong reports."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Trying to do it in one query with `COUNT(COUNT(*))`. Aggregates can't be inside each other like that."
+       }
+      ]
+     }
+    ]
+   },
+   "43": {
+    "teach": [
+     {
+      "t": "Putting results under each other",
+      "b": [
+       {
+        "p": "JOIN adds columns from the side. UNION adds rows below. Both queries need the same number of columns, with matching types. The names come from the first query."
+       },
+       {
+        "code": "SELECT name, price AS number FROM products WHERE price > 1500\nUNION ALL\nSELECT name, salary FROM employees WHERE salary > 150000;",
+        "out": "name      number\n--------  ------\nKeyboard  1800\nWebcam    2200\nMeera     240000\nArjun     180000\nZoya      180000"
+       }
+      ]
+     },
+     {
+      "t": "UNION or UNION ALL?",
+      "b": [
+       {
+        "code": "SELECT city FROM customers WHERE id <= 3\nUNION\nSELECT city FROM customers WHERE id <= 3;",
+        "out": "city\n-----\nDelhi\nPatna"
+       },
+       {
+        "p": "UNION removed the repeats: six rows became two. That takes extra work. Use UNION ALL unless you need repeats removed."
+       }
+      ]
+     },
+     {
+      "t": "Adding a label",
+      "b": [
+       {
+        "p": "Write a fixed text as a column, so you know where each row came from: `SELECT name, 'product' AS kind`."
+       }
+      ]
+     },
+     {
+      "t": "Two relatives",
+      "b": [
+       {
+        "p": "INTERSECT keeps rows that are in both results. EXCEPT keeps rows of the first that are not in the second."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "ORDER BY in the first query. It belongs once, at the very end."
+       }
+      ]
+     }
+    ]
+   },
+   "44": {
+    "teach": [
+     {
+      "t": "Walking a tree",
+      "b": [
+       {
+        "p": "Meera manages Arjun, and Arjun manages Kabir. How many levels are there? You don't know, so you can't write a fixed number of joins. A recursive CTE repeats itself until it finds nothing new."
+       },
+       {
+        "code": "WITH RECURSIVE chain AS (\n  SELECT id, name, manager_id FROM employees WHERE name = 'Kabir'\n  UNION ALL\n  SELECT m.id, m.name, m.manager_id\n  FROM employees m\n  JOIN chain c ON m.id = c.manager_id\n)\nSELECT name FROM chain;",
+        "out": "name\n-----\nKabir\nArjun\nMeera"
+       }
+      ]
+     },
+     {
+      "t": "How it runs",
+      "b": [
+       {
+        "ol": [
+         "The first part runs once. It finds Kabir.",
+         "The second part joins to the rows just found. It finds Arjun.",
+         "It runs again and finds Meera.",
+         "It runs again and finds nothing, so it stops."
+        ]
+       },
+       {
+        "p": "This went up the tree. To go down, start at the top and turn the join around."
+       }
+      ]
+     },
+     {
+      "t": "Counting levels",
+      "b": [
+       {
+        "p": "Select `1 AS level` in the first part and `level + 1` in the second."
+       }
+      ]
+     },
+     {
+      "t": "Danger",
+      "b": [
+       {
+        "p": "If the data has a circle (A manages B, B manages A), it never ends. Stop it with a condition such as `level < 20`."
+       }
+      ]
+     }
+    ]
+   },
+   "45": {
+    "teach": [
+     {
+      "t": "Making rows from nothing",
+      "b": [
+       {
+        "p": "A recursive CTE can also count. Start with one value, add to it, and stop at a limit."
+       },
+       {
+        "code": "WITH RECURSIVE t AS (\n  SELECT 2 AS n\n  UNION ALL\n  SELECT n * 2 FROM t WHERE n < 32\n)\nSELECT n FROM t;",
+        "out": "n\n--\n2\n4\n8\n16\n32"
+       },
+       {
+        "p": "The WHERE is the stop condition. The last row that passes `n < 32` is 16, and it makes 32."
+       }
+      ]
+     },
+     {
+      "t": "The PostgreSQL way",
+      "b": [
+       {
+        "code": "SELECT generate_series(2, 10, 2);           -- 2, 4, 6, 8, 10\n\nSELECT d::date\nFROM generate_series(DATE '2026-03-01', DATE '2026-03-07', INTERVAL '1 day') AS d;",
+        "pg": true
+       }
+      ]
+     },
+     {
+      "t": "Why this is useful",
+      "b": [
+       {
+        "p": "A daily report has holes on days with no orders. Make every day first, then LEFT JOIN the orders. Now empty days show 0."
+       },
+       {
+        "code": "SELECT d::date AS day, COUNT(o.id) AS orders\nFROM generate_series(DATE '2026-03-01', DATE '2026-03-07', INTERVAL '1 day') AS d\nLEFT JOIN orders o ON o.order_date = d::date\nGROUP BY d ORDER BY d;",
+        "pg": true
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Forgetting the stop condition. The query then runs forever."
+       }
+      ]
+     }
+    ]
+   },
+   "46": {
+    "teach": [
+     {
+      "t": "Days in a row",
+      "b": [
+       {
+        "p": "Join the table to itself to find the next day. A two-day run means: there is a login `a`, and a login `b` by the same customer one day later."
+       },
+       {
+        "p": "The dates here are text like `2026-03-05`. Characters 9 and 10 are the day of the month, so we can turn them into a number."
+       },
+       {
+        "code": "SELECT a.customer_id, a.day AS first_day, b.day AS next_day\nFROM logins a\nJOIN logins b ON b.customer_id = a.customer_id\nWHERE CAST(SUBSTR(CAST(b.day AS TEXT), 9, 2) AS INT)\n    = CAST(SUBSTR(CAST(a.day AS TEXT), 9, 2) AS INT) + 1\nORDER BY a.customer_id, a.day;",
+        "out": "customer_id  first_day   next_day\n-----------  ----------  ----------\n1            2026-03-01  2026-03-02\n1            2026-03-02  2026-03-03\n4            2026-03-10  2026-03-11\n4            2026-03-11  2026-03-12\n4            2026-03-12  2026-03-13"
+       },
+       {
+        "p": "For three days, join a third copy `c` that is two days after `a`."
+       }
+      ]
+     },
+     {
+      "t": "The PostgreSQL way",
+      "b": [
+       {
+        "p": "Real dates are much simpler, because you can add days to them. This also works across months."
+       },
+       {
+        "code": "SELECT DISTINCT a.customer_id\nFROM logins a\nJOIN logins b ON b.customer_id = a.customer_id AND b.day = a.day + 1;",
+        "pg": true
+       }
+      ]
+     },
+     {
+      "t": "With LAG",
+      "b": [
+       {
+        "p": "You can also compare each day with the row before: `day - LAG(day) OVER (PARTITION BY customer_id ORDER BY day) = 1`."
+       }
+      ]
+     },
+     {
+      "t": "The limit of this method",
+      "b": [
+       {
+        "p": "Ten days in a row would need ten copies. Tomorrow's method handles any length."
+       }
+      ]
+     }
+    ]
+   },
+   "47": {
+    "teach": [
+     {
+      "t": "The trick: a number that stays the same",
+      "b": [
+       {
+        "p": "Write the days in order and number them. Then subtract the row number from the day."
+       },
+       {
+        "code": "SELECT customer_id,\n  CAST(SUBSTR(CAST(day AS TEXT), 9, 2) AS INT) AS d,\n  ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day) AS n,\n  CAST(SUBSTR(CAST(day AS TEXT), 9, 2) AS INT)\n    - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day) AS grp\nFROM logins\nWHERE customer_id = 1\nORDER BY day;",
+        "out": "customer_id  d  n  grp\n-----------  -  -  ---\n1            1  1  0\n1            2  2  0\n1            3  3  0\n1            5  4  1"
+       },
+       {
+        "p": "Days 1, 2, 3 all give 0. After the gap, day 5 gives 1. In a run, the day and the number both grow by 1, so the difference doesn't change. A gap changes it."
+       },
+       {
+        "p": "So `grp` is a name tag for each run. The runs are called islands, and the holes are gaps."
+       }
+      ]
+     },
+     {
+      "t": "The last step",
+      "b": [
+       {
+        "p": "Put this in a CTE and group by customer_id and grp. The count of each group is the length of the run."
+       }
+      ]
+     },
+     {
+      "t": "The PostgreSQL way",
+      "b": [
+       {
+        "code": "day - (ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day))::int AS grp",
+        "pg": true
+       },
+       {
+        "p": "A date minus a number is a date, so `grp` is a date there. It works the same."
+       }
+      ]
+     },
+     {
+      "t": "In the interview",
+      "b": [
+       {
+        "p": "Draw the small table above on paper. Once they see `grp` stay the same, they know you understand."
+       }
+      ]
+     }
+    ]
+   },
+   "48": {
+    "teach": [
+     {
+      "t": "Stacking steps",
+      "b": [
+       {
+        "p": "Yesterday you got the length of every streak. For the longest one per customer, group once more. You can't write `MAX(COUNT(*))`, so each step gets its own CTE."
+       },
+       {
+        "p": "The same idea on orders: the busiest month of each customer."
+       },
+       {
+        "code": "WITH per_month AS (\n  SELECT customer_id, SUBSTR(CAST(order_date AS TEXT), 1, 7) AS month, COUNT(*) AS n\n  FROM orders\n  GROUP BY customer_id, SUBSTR(CAST(order_date AS TEXT), 1, 7)\n)\nSELECT customer_id, MAX(n) AS most_in_a_month\nFROM per_month\nGROUP BY customer_id\nORDER BY customer_id;",
+        "out": "customer_id  most_in_a_month\n-----------  ---------------\n1            2\n2            1\n3            1\n4            1\n5            1"
+       }
+      ]
+     },
+     {
+      "t": "Say what each step returns",
+      "b": [
+       {
+        "ol": [
+         "`x`: one row per login, with its group number.",
+         "`s`: one row per streak, with its length.",
+         "Final: one row per customer, with the longest."
+        ]
+       },
+       {
+        "p": "If you can say this out loud, writing it is easy."
+       }
+      ]
+     },
+     {
+      "t": "How to debug a long query",
+      "b": [
+       {
+        "p": "Run only the first CTE with `SELECT * FROM x`. When it's right, add the next one. Never write four steps and run them all together for the first time."
+       }
+      ]
+     }
+    ]
+   },
+   "49": {
+    "teach": [
+     {
+      "t": "One row becomes many",
+      "b": [
+       {
+        "p": "Order 1 has two lines. After joining, its amount 2050 appears twice."
+       },
+       {
+        "code": "SELECT o.id, o.amount, i.product_id\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nWHERE o.id = 1;",
+        "out": "id  amount  product_id\n--  ------  ----------\n1   2050    1\n1   2050    3"
+       },
+       {
+        "p": "SUM now gives 4100. Nothing looks broken, but the number is wrong. This is called fan-out, and it causes many wrong reports."
+       },
+       {
+        "code": "SELECT\n  (SELECT SUM(amount) FROM orders) AS correct,\n  (SELECT SUM(o.amount) FROM orders o JOIN order_items i ON i.order_id = o.id) AS too_big;",
+        "out": "correct  too_big\n-------  -------\n16600    22000"
+       }
+      ]
+     },
+     {
+      "t": "How to avoid it",
+      "b": [
+       {
+        "ul": [
+         "You only need to test something in the other table: use EXISTS. It never adds rows.",
+         "You need numbers from both tables: aggregate the \"many\" table first in a CTE, then join one row to one row."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Why DISTINCT is not a fix",
+      "b": [
+       {
+        "p": "`SUM(DISTINCT amount)` also removes two different orders that have the same amount by chance."
+       }
+      ]
+     }
+    ]
+   },
+   "50": {
+    "teach": [
+     {
+      "t": "Checking stored values",
+      "b": [
+       {
+        "p": "An order stores its amount, and the same number can be calculated from its lines. If they differ, there is a bug somewhere."
+       },
+       {
+        "p": "Calculate a value from the lines first:"
+       },
+       {
+        "code": "SELECT i.order_id, SUM(i.qty * p.price) AS calculated\nFROM order_items i\nJOIN products p ON p.id = i.product_id\nWHERE i.order_id <= 3\nGROUP BY i.order_id;",
+        "out": "order_id  calculated\n--------  ----------\n1         2050\n2         600\n3         1800"
+       },
+       {
+        "p": "Then compare it with the stored one in HAVING, because the sum exists only after grouping. `<>` means not equal."
+       }
+      ]
+     },
+     {
+      "t": "Another check: rows that should not exist",
+      "b": [
+       {
+        "p": "Orders with no lines at all:"
+       },
+       {
+        "code": "SELECT o.id\nFROM orders o\nWHERE NOT EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id);",
+        "out": "(0 rows)"
+       },
+       {
+        "p": "Zero rows is good news here."
+       }
+      ]
+     },
+     {
+      "t": "Something to say in the interview",
+      "b": [
+       {
+        "p": "Product prices change. If you calculate old orders with today's prices, they won't match. Real shops save the price on each order line at the time of purchase."
+       }
+      ]
+     }
+    ]
+   },
+   "51": {
+    "teach": [
+     {
+      "t": "Which copy do you keep?",
+      "b": [
+       {
+        "p": "To remove duplicates you need a rule, for example \"keep the oldest\". Number the copies inside each group. Number 1 stays, and the others go."
+       },
+       {
+        "p": "One customer per city, the others marked:"
+       },
+       {
+        "code": "SELECT id, city,\n  ROW_NUMBER() OVER (PARTITION BY city ORDER BY id) AS n\nFROM customers\nORDER BY city, id;",
+        "out": "id  city    n\n--  ------  -\n1   Delhi   1\n3   Delhi   2\n7   Delhi   3\n5   Jaipur  1\n4   Mumbai  1\n2   Patna   1\n6   Patna   2"
+       },
+       {
+        "p": "Every row with n above 1 is an extra copy."
+       }
+      ]
+     },
+     {
+      "t": "Then delete",
+      "b": [
+       {
+        "code": "BEGIN;\nDELETE FROM customers WHERE id IN (\n  SELECT id FROM (\n    SELECT id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY id) AS n\n    FROM customers WHERE email IS NOT NULL\n  ) x WHERE n > 1\n);\n-- look at the row count, then COMMIT or ROLLBACK\nROLLBACK;",
+        "pg": true
+       },
+       {
+        "p": "In our data this DELETE fails, because the extra customer has orders. The foreign key protects them. First move those orders to the customer you keep."
+       }
+      ]
+     },
+     {
+      "t": "Afterwards",
+      "b": [
+       {
+        "p": "Add a UNIQUE constraint, or the duplicates will come back."
+       }
+      ]
+     }
+    ]
+   },
+   "52": {
+    "teach": [
+     {
+      "t": "The newest row of each group",
+      "b": [
+       {
+        "p": "This is the same pattern as \"first order\", but sorted the other way. Number the rows from newest to oldest and keep number 1."
+       },
+       {
+        "p": "The last login of each customer:"
+       },
+       {
+        "code": "WITH r AS (\n  SELECT customer_id, day,\n    ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day DESC) AS n\n  FROM logins\n)\nSELECT customer_id, day\nFROM r\nWHERE n = 1;",
+        "out": "customer_id  day\n-----------  ----------\n1            2026-03-05\n2            2026-03-03\n4            2026-03-13"
+       },
+       {
+        "p": "Here `MAX(day)` would also work, because we only need the day itself. When you need another column of that row, such as the status, MAX is not enough."
+       }
+      ]
+     },
+     {
+      "t": "The PostgreSQL shortcut",
+      "b": [
+       {
+        "code": "SELECT DISTINCT ON (customer_id) customer_id, day\nFROM logins\nORDER BY customer_id, day DESC;",
+        "pg": true
+       },
+       {
+        "p": "DISTINCT ON keeps the first row for each customer. The ORDER BY must start with the same column. Only PostgreSQL has it, so say that in the interview."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "`SELECT customer_id, MAX(status)`. This gives the last status in the alphabet, not the newest one."
+       }
+      ]
+     }
+    ]
+   },
+   "53": {
+    "teach": [
+     {
+      "t": "A window that moves",
+      "b": [
+       {
+        "p": "ORDER BY in a window takes all rows from the start. With ROWS BETWEEN you choose exactly how many rows to include. This is the window frame."
+       },
+       {
+        "p": "The sum of this order and the one before:"
+       },
+       {
+        "code": "SELECT id, amount,\n  SUM(amount) OVER (ORDER BY id ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS last_two\nFROM orders\nWHERE id <= 5\nORDER BY id;",
+        "out": "id  amount  last_two\n--  ------  --------\n1   2050    2050\n2   600     2650\n3   1800    2400\n4   1400    3200\n5   950     2350"
+       },
+       {
+        "p": "The first row has nothing before it, so it's just its own amount."
+       }
+      ]
+     },
+     {
+      "t": "Useful frames",
+      "b": [
+       {
+        "ul": [
+         "`ROWS BETWEEN 6 PRECEDING AND CURRENT ROW`: this row and six before it.",
+         "`ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING`: the neighbours on both sides.",
+         "`ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`: from the start, a running total."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Rows are not days",
+      "b": [
+       {
+        "p": "\"6 PRECEDING\" means six rows. If some days have no row, it covers more than a week. For a true 7-day average, fill the missing days first."
+       }
+      ]
+     },
+     {
+      "t": "Why companies like it",
+      "b": [
+       {
+        "p": "A moving average makes a jumpy daily chart smooth, so you can see the trend."
+       }
+      ]
+     }
+    ]
+   },
+   "54": {
+    "teach": [
+     {
+      "t": "Calculating with aggregates",
+      "b": [
+       {
+        "p": "An aggregate gives a number, so you can calculate with it like any other number."
+       },
+       {
+        "p": "Highest and lowest salary in each department, and the gap:"
+       },
+       {
+        "code": "SELECT dept_id, MAX(salary) AS high, MIN(salary) AS low,\n  MAX(salary) - MIN(salary) AS gap\nFROM employees\nWHERE dept_id IS NOT NULL\nGROUP BY dept_id\nORDER BY dept_id;",
+        "out": "dept_id  high    low    gap\n-------  ------  -----  ------\n1        240000  95000  145000\n2        150000  70000  80000\n3        62000   60000  2000"
+       }
+      ]
+     },
+     {
+      "t": "A share inside each group",
+      "b": [
+       {
+        "p": "`SUM(salary)` is already the total of the group, so a share needs no subquery: a part divided by `SUM(...)`."
+       },
+       {
+        "code": "SELECT dept_id, ROUND(100.0 * MIN(salary) / SUM(salary), 1) AS lowest_share\nFROM employees\nWHERE dept_id IS NOT NULL\nGROUP BY dept_id\nORDER BY dept_id;",
+        "out": "dept_id  lowest_share\n-------  ------------\n1        13.7\n2        23.2\n3        49.2"
+       }
+      ]
+     },
+     {
+      "t": "Common mistakes",
+      "b": [
+       {
+        "ul": [
+         "Using the alias in the same SELECT: `MAX(salary) AS high, high - 5`. Aliases aren't ready yet. Repeat the expression or use a CTE.",
+         "Forgetting `100.0`, so the decimals are lost."
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "55": {
+    "teach": [
+     {
+      "t": "The middle value",
+      "b": [
+       {
+        "p": "The average moves a lot when one person earns very much. The median is the value in the middle of the sorted list, so one big salary hardly changes it."
+       },
+       {
+        "ul": [
+         "5 values: the 3rd is the middle.",
+         "6 values: the average of the 3rd and 4th."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Finding the middle positions",
+      "b": [
+       {
+        "p": "Number the sorted rows with ROW_NUMBER and put the count on each row with `COUNT(*) OVER ()`."
+       },
+       {
+        "code": "SELECT name, price,\n  ROW_NUMBER() OVER (ORDER BY price) AS n,\n  COUNT(*) OVER () AS c\nFROM products\nORDER BY price;",
+        "out": "name           price  n  c\n-------------  -----  -  -\nSQL Notebook   250    1  6\nNode Handbook  600    2  6\nMouse          700    3  6\nDesk Lamp      950    4  6\nKeyboard       1800   5  6\nWebcam         2200   6  6"
+       },
+       {
+        "p": "With whole number division, `(c + 1) / 2` and `(c + 2) / 2` give the middle. For c = 6 they give 3 and 4. For c = 5 they give 3 and 3. So one formula works for both."
+       }
+      ]
+     },
+     {
+      "t": "The PostgreSQL way",
+      "b": [
+       {
+        "code": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY price) FROM products;",
+        "pg": true
+       },
+       {
+        "p": "0.5 is the middle. With 0.95 you get p95, the number teams use to talk about slow requests."
+       }
+      ]
+     },
+     {
+      "t": "Common mistake",
+      "b": [
+       {
+        "p": "Forgetting to sort by the value itself. The middle of an unsorted list means nothing."
+       }
+      ]
+     }
+    ]
+   },
+   "56": {
+    "teach": [
+     {
+      "t": "Mark first, then count",
+      "b": [
+       {
+        "p": "Some reports need to know something about each row before counting. Here: \"is this the customer's first?\" ROW_NUMBER answers it, and number 1 means first."
+       },
+       {
+        "p": "Logins that were the customer's first, and the others:"
+       },
+       {
+        "code": "WITH r AS (\n  SELECT day, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day) AS n\n  FROM logins\n)\nSELECT day,\n  SUM(CASE WHEN n = 1 THEN 1 ELSE 0 END) AS first_logins,\n  SUM(CASE WHEN n > 1 THEN 1 ELSE 0 END) AS return_logins\nFROM r\nGROUP BY day\nORDER BY day\nLIMIT 4;",
+        "out": "day         first_logins  return_logins\n----------  ------------  -------------\n2026-03-01  2             0\n2026-03-02  0             1\n2026-03-03  0             2\n2026-03-05  0             1"
+       }
+      ]
+     },
+     {
+      "t": "Where to filter",
+      "b": [
+       {
+        "p": "Think about what \"first\" means. The first order, or the first paid order? If you want the first paid order, filter `status = 'paid'` inside the CTE, before the numbering. If you filter afterwards, a cancelled order may have taken number 1."
+       }
+      ]
+     },
+     {
+      "t": "You already know every part",
+      "b": [
+       {
+        "p": "Numbering, CASE inside SUM, and grouping by month. Long queries are only these small parts in a row."
+       }
+      ]
+     }
+    ]
+   },
+   "57": {
+    "teach": [
+     {
+      "t": "Cohorts: following a group of people",
+      "b": [
+       {
+        "p": "A cohort is a group that started at the same time, such as everyone who joined in January. The question is: how many of them did something later?"
+       },
+       {
+        "p": "Of the customers in each city, how many have ever logged in?"
+       },
+       {
+        "code": "SELECT c.city, COUNT(*) AS people,\n  SUM(CASE WHEN EXISTS (\n    SELECT 1 FROM logins l WHERE l.customer_id = c.id\n  ) THEN 1 ELSE 0 END) AS logged_in\nFROM customers c\nGROUP BY c.city\nORDER BY c.city;",
+        "out": "city    people  logged_in\n------  ------  ---------\nDelhi   3       1\nJaipur  1       0\nMumbai  1       1\nPatna   2       1"
+       }
+      ]
+     },
+     {
+      "t": "Why not a join?",
+      "b": [
+       {
+        "p": "Aman logged in four times. A join would make four rows for him, and `people` would be too big. EXISTS gives one yes or no for each customer."
+       },
+       {
+        "p": "With a LEFT JOIN you would need `COUNT(DISTINCT c.id)` and `COUNT(DISTINCT l.customer_id)`. That's also correct."
+       }
+      ]
+     },
+     {
+      "t": "Whose month?",
+      "b": [
+       {
+        "p": "Group by the month the customer joined, not the month of the order. Mixing them up is the usual mistake in cohort reports."
+       }
+      ]
+     }
+    ]
+   },
+   "58": {
+    "teach": [
+     {
+      "t": "Pairs inside the same group",
+      "b": [
+       {
+        "p": "\"Customers who bought this also bought...\" starts with pairs. Join a table to itself on the shared thing, here the order."
+       },
+       {
+        "p": "Pairs of customers who logged in on the same day:"
+       },
+       {
+        "code": "SELECT a.customer_id AS a, b.customer_id AS b, COUNT(*) AS days\nFROM logins a\nJOIN logins b ON b.day = a.day AND a.customer_id < b.customer_id\nGROUP BY a.customer_id, b.customer_id;",
+        "out": "a  b  days\n-  -  ----\n1  2  2"
+       }
+      ]
+     },
+     {
+      "t": "Why `<` ?",
+      "b": [
+       {
+        "ul": [
+         "With no condition you get (1,1), (1,2), (2,1) and (2,2).",
+         "With `<>` you still get (1,2) and (2,1), the same pair twice.",
+         "With `<` you get only (1,2)."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Adding names",
+      "b": [
+       {
+        "p": "You need the names of both products, so join products twice with two aliases, once for each side."
+       }
+      ]
+     },
+     {
+      "t": "Size warning",
+      "b": [
+       {
+        "p": "An order with 100 lines makes 4950 pairs. On large data, first remove very rare products."
+       }
+      ]
+     }
+    ]
+   },
+   "59": {
+    "teach": [
+     {
+      "t": "A plan for big questions",
+      "b": [
+       {
+        "p": "Don't start typing. Start with a small plan."
+       },
+       {
+        "ol": [
+         "What is one row of the result? Here, one city.",
+         "What do I need before that? One row per customer with their paid total.",
+         "Which rows must not be lost? Customers with no paid orders, so LEFT JOIN.",
+         "What needs a rank? The top customer in each city."
+        ]
+       }
+      ]
+     },
+     {
+      "t": "Showing a name from the top row",
+      "b": [
+       {
+        "p": "You want the total of the group and also a name from one special row. Number the rows, then pick the name with CASE inside MAX. All other rows give NULL, and MAX ignores NULL."
+       },
+       {
+        "code": "WITH r AS (\n  SELECT dept_id, name, salary,\n    ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY salary DESC, id) AS n\n  FROM employees\n  WHERE dept_id IS NOT NULL\n)\nSELECT dept_id, SUM(salary) AS total,\n  MAX(CASE WHEN n = 1 THEN name END) AS top_person\nFROM r\nGROUP BY dept_id\nORDER BY dept_id;",
+        "out": "dept_id  total   top_person\n-------  ------  ----------\n1        695000  Meera\n2        302000  Nisha\n3        122000  Tara"
+       }
+      ]
+     },
+     {
+      "t": "Run it piece by piece",
+      "b": [
+       {
+        "p": "Write the first CTE and run it. Check the rows against the Guide tables. Then add the next step."
+       },
+       {
+        "p": "From tomorrow you repeat older questions from memory. If one feels hard, open its lesson again."
+       }
+      ]
+     }
+    ]
    }
   },
   "sat": {

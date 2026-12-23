@@ -49,7 +49,7 @@ export default function GuidePage() {
         <li><b>Learn (60 min).</b> Guess, read, write it from memory, then check. Type the code, never paste it.</li>
         <li><b>Build without AI (90 min).</b> Empty file, official docs allowed. Stuck for 20 minutes? Read the answer, close it, write it again from memory.</li>
         <li><b>DSA (45 min).</b> 5 min understand, 10 min plan on paper, 20 min code, 10 min compare. Open hint 1 only after 15 minutes.</li>
-        <li><b>SQL (20 min).</b> Guess the number of rows before you press Run.</li>
+        <li><b>SQL (30 min).</b> Read the short lesson first. Guess the number of rows before you press Run. Days 6 to 24 also teach PostgreSQL basics, to try on your laptop.</li>
         <li><b>Applications.</b> From day 20, this is as important as study.</li>
       </ul>
       <p>Tick a task only when you could do it again tomorrow. A false tick hurts only you.</p>

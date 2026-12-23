@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseDeep } from './parse-deep.mjs';
+import { createRequire } from 'node:module';
 import { parseEnglish } from './parse-english.mjs';
 import * as X from '../content/weekends-and-jobs.mjs';
 const dir = fileURLToPath(new URL('../content/', import.meta.url));
@@ -53,6 +54,28 @@ let d=0,out='';for(let k=0;k<f.length;k++){const c=f[k];if(c==='(')d++;if(c===')
 out=out.replace(/OVER \(([^()]*)\)/g,(m,x)=>'OVER ('+x.replace(/\s+/g,' ')+')').replace(/^(WITH (RECURSIVE )?\w+ AS \()SELECT/,'$1\n  SELECT').replace(/\), (\w+ AS \()SELECT/g,'\n), $1\n  SELECT').replace(/\) SELECT/g,'\n)\nSELECT').replace(/EXISTS \(SELECT 1\n\s+/g,'EXISTS (SELECT 1 ');
 return{t:a.slice(0,i),s:a.slice(i+1),c:out,n:n.join(' ')}});
 
+// ---- run every SQL example, so each output shown is real ----
+const SQL = await createRequire(import.meta.url)('../public/sql-asm.js')();
+function asTable(code) {
+  const db = new SQL.Database();
+  try {
+    db.run(schema);
+    const last = db.exec(code).at(-1);
+    if (!last) return '(0 rows)';
+    const rows = [last.columns, ...last.values.map(r => r.map(c => String(c ?? 'NULL')))];
+    const width = last.columns.map((_, i) => Math.max(...rows.map(r => r[i].length)));
+    rows.splice(1, 0, width.map(w => '-'.repeat(w)));
+    return rows.map(r => r.map((c, i) => c.padEnd(width[i])).join('  ').trimEnd()).join('\n');
+  } finally { db.close(); }
+}
+const deep = parseDeep(dir + 'deep/');
+sql.forEach((q, k) => { if (!deep.sql[k]?.teach) throw `SQL ${k + 1} (${q.t}) has no lesson in deep/sql.md`; });
+for (const [k, parts] of Object.entries(deep.sql))
+  for (const b of Object.values(parts).flat().flatMap(p => p.b)) {
+    if (!b.code || b.pg || b.out !== undefined) continue;
+    try { b.out = asTable(b.code); } catch (e) { throw `SQL lesson ${+k + 1}: ${e.message}\n${b.code}`; }
+  }
+
 // ---- check every DSA answer, then write ----
 let bad = 0;
 for (const d of dsa) for (const [a, b] of d.x) {
@@ -60,6 +83,6 @@ for (const d of dsa) for (const [a, b] of d.x) {
   if (got !== want) { bad++; console.error('FAILED', d.t, a, got); }
 }
 if (bad) process.exit(1);
-const plan = { start: START, lessons: lessons(), dsa, help: HELP, sql, schema, ...X, deep: parseDeep(dir + 'deep/'), english: parseEnglish(read(dir + 'english.txt')) };
+const plan = { start: START, lessons: lessons(), dsa, help: HELP, sql, schema, ...X, deep, english: parseEnglish(read(dir + 'english.txt')) };
 fs.writeFileSync(new URL('../data/plan.json', import.meta.url), JSON.stringify(plan, null, 1));
 console.log(`Built: ${plan.lessons.length} lessons, ${dsa.length} DSA, ${sql.length} SQL`);

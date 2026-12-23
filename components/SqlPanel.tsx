@@ -4,14 +4,13 @@ import { useState } from "react";
 import type { Sql } from "@/lib/plan";
 import { actions } from "@/lib/progress";
 import { runSql, type SqlResult } from "@/lib/runners";
-import { ByDepth } from "./Depth";
 import { CodeExample } from "./CodeLink";
 import { Editor, useCode } from "./Editor";
 import { Code, DataTable, Reveal, Rich } from "./Rich";
 
-type Props = { k: number; question: Sql; schema: string; teach?: React.ReactNode };
+type Props = { k: number; question: Sql; schema: string };
 
-export function SqlPanel({ k, question: q, schema, teach }: Props) {
+export function SqlPanel({ k, question: q, schema }: Props) {
   const id = `sql-${k}`;
   const query = useCode(id);
   const [busy, setBusy] = useState(false);
@@ -27,7 +26,6 @@ export function SqlPanel({ k, question: q, schema, teach }: Props) {
   const tables = schema.split("\n").filter(l => l.startsWith("CREATE")).join("\n").replaceAll("CREATE TABLE ", "");
   return (
     <>
-      <ByDepth full={teach && <><Reveal title="Learn the idea first">{teach}</Reveal><h3>Your question</h3></>} />
       <p><Rich text={q.s} /></p>
       <Editor id={id} value={query} label={`Your SQL query for ${q.t}`} rows={6} />
       <div className="row gap-top">

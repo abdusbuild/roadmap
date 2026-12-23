@@ -24,6 +24,7 @@ function OneBlock({ block }: { block: Block }) {
       <div><Blocks blocks={block.a} /></div>
     </details>
   );
+  if (block.pg) return <><Code>{block.code}</Code><p className="label">PostgreSQL only. Run it on your laptop.</p></>;
   return (
     <>
       <CodeExample>{block.code}</CodeExample>

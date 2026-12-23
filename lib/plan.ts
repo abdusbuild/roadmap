@@ -19,11 +19,11 @@ export type Evidence = { m: string; s: string; f: string; h: string; u: string }
 /** One piece of a full lesson. See content/deep/README.md for the source format. */
 export type Block =
   | { p: string } | { ul: string[] } | { ol: string[] }
-  | { code: string; out?: string }
+  | { code: string; out?: string; pg?: boolean }
   | { level: string; q: string; a: Block[] }
   | { link: string; text: string };
 export type Part = { t: string; b: Block[] };
-type Deep = Partial<Record<string, { full?: Part[]; teach?: Part[]; answer?: Part[]; guide?: Part[] }>>;
+type Deep = Partial<Record<string, { full?: Part[]; teach?: Part[]; answer?: Part[]; guide?: Part[]; pg?: Part[] }>>;
 export type Phase = [name: string, from: number, to: number];
 
 type Plan = {
@@ -83,7 +83,7 @@ function makeDays(): Day[] {
           { key: "learn", title: `Learn: ${title}`, minutes: 60 },
           { key: "build", title: "Build without AI", minutes: 90 },
           { key: "dsa", title: `DSA: ${plan.dsa[k].t}`, minutes: 45 },
-          { key: "sql", title: plan.sql[k] ? `SQL: ${plan.sql[k].t}` : "SQL: two from memory", minutes: 20 },
+          { key: "sql", title: plan.sql[k] ? `SQL: ${plan.sql[k].t}` : "SQL: two from memory", minutes: 30 },
           { key: "apply", title: early ? "Get ready to apply" : "Job applications", minutes: early ? 30 : 45 },
         ],
       });

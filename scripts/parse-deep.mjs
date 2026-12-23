@@ -3,14 +3,14 @@ import fs from 'node:fs';
 
 export function parseDeep(dir) {
   const out = {};
-  for (const file of fs.readdirSync(dir).filter(f => /^day-\d+\.md$/.test(f)).sort()) {
+  for (const file of fs.readdirSync(dir).filter(f => /^(day-\d+|sql)\.md$/.test(f)).sort()) {
     let parts, target, fence = null;
     for (const line of fs.readFileSync(dir + file, 'utf8').replace(/\r\n/g, '\n').split('\n')) {
       if (fence) {
         if (line !== '~~~') { fence.lines.push(line); continue; }
         const text = fence.lines.join('\n');
         if (fence.lang === 'out') target.at(-1).out = text;
-        else target.push({ code: text });
+        else target.push(fence.lang === 'pg' ? { code: text, pg: true } : { code: text });
         fence = null;
         continue;
       }

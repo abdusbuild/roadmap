@@ -55,8 +55,8 @@ export default async function DayPage({ params }: Props) {
 
 /** Is there any in-depth content on this day, so that the switch has something to change? */
 function hasFull(day: Day) {
-  const { lesson, dsa, sql, sat, review } = plan.deep;
-  if (day.kind === "study") return Boolean(lesson[day.k] || dsa[day.k] || sql[day.k]);
+  const { lesson, dsa, sat, review } = plan.deep;
+  if (day.kind === "study") return Boolean(lesson[day.k] || dsa[day.k]);
   if (day.kind === "build") return Boolean(sat[day.week] || day.redo.some(k => dsa[k]));
   return Boolean(review[day.week] || mockProblems(day).some(k => dsa[k]));
 }
@@ -73,9 +73,18 @@ function Problem({ k }: { k: number }) {
       teach={teach && <Parts parts={teach} openFirst />} answer={answer && <Parts parts={answer} openFirst />} />
   );
 }
-function Query({ k }: { k: number }) {
-  const teach = plan.deep.sql[k]?.teach;
-  return <SqlPanel k={k} question={plan.sql[k]} schema={plan.schema} teach={teach && <Parts parts={teach} openFirst />} />;
+/** The lesson, then the question. When it is repeated from memory, the lesson stays closed. */
+function Query({ k, again = false }: { k: number; again?: boolean }) {
+  const { teach = [], pg } = plan.deep.sql[k] ?? {};
+  return (
+    <>
+      {again
+        ? <Reveal title="Forgot it? Open the lesson"><Parts parts={teach} /></Reveal>
+        : <><h3>1. Learn it (10 min)</h3><Parts parts={teach} openFirst /><h3>2. Your question</h3></>}
+      <SqlPanel k={k} question={plan.sql[k]} schema={plan.schema} />
+      {pg && !again && <><h3>3. PostgreSQL basics</h3><Parts parts={pg} /></>}
+    </>
+  );
 }
 
 function Study({ day }: { day: StudyDay }) {
@@ -116,7 +125,7 @@ function Study({ day }: { day: StudyDay }) {
         {plan.sql[day.k] ? <Query k={day.k} /> : (
           <>
             <p>Write these again without looking.</p>
-            {[day.k - 52, day.k - 30].map(k => <div key={k}><h3>{plan.sql[k].t}</h3><Query k={k} /></div>)}
+            {[day.k - 52, day.k - 30].map(k => <div key={k}><h3>{plan.sql[k].t}</h3><Query k={k} again /></div>)}
           </>
         )}
       </TaskCard>
